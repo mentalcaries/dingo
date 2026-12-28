@@ -25,6 +25,7 @@
     nextPeriod,
     periodEndDate,
     periodStartDate,
+    todayInPortOfSpain,
   } from '@/domain/calendar';
   import { createPresetDeduction, createPresetEarning } from '@/domain/earnings';
   import { formatTTD, monthHeading } from '@/domain/money';
@@ -44,12 +45,12 @@
   } from '@/domain/types';
   import { computeYtdAtIssue } from '@/domain/ytd';
   import { projectPayslip, type PayslipProjection } from '@/paper/projection';
-  import { requestPrint } from '@/platform/print';
   import {
     buildEmailContent,
     buildShareSummaryText,
     copyTextToClipboard,
   } from '@/platform/sharing';
+  import CalculationDetails from './CalculationDetails.svelte';
   import CurrencyInput from './CurrencyInput.svelte';
   import DateInput from './DateInput.svelte';
   import LogoPreview from './LogoPreview.svelte';
@@ -59,9 +60,7 @@
   import PreviewModal from './PreviewModal.svelte';
   import ToggleSwitch from './ToggleSwitch.svelte';
 
-  const ESTIMATE_REF = 'ESTIMATE';
   const DEFAULT_COMPANY_NAME = 'Your Company';
-  const WEB_EMPLOYEE_NUMBER = 'ONE-TIME';
   const desktopDownloadUrl = (import.meta.env.PUBLIC_DESKTOP_DOWNLOAD_URL ?? '').trim();
 
   interface CompanyForm {
@@ -88,10 +87,12 @@
 
   interface OneTimeForm {
     employeeName: string;
+    payDate: string;
     dateOfBirth: string;
     startDate: string;
     endDate: string;
     grossSalaryCents: number;
+    includePaye: boolean;
     additions: Earning[];
     deductions: Deduction[];
   }
@@ -99,10 +100,12 @@
   function emptyForm(): OneTimeForm {
     return {
       employeeName: '',
+      payDate: todayInPortOfSpain(),
       dateOfBirth: '',
       startDate: '',
       endDate: '',
       grossSalaryCents: 0,
+      includePaye: false,
       additions: [],
       deductions: [],
     };
@@ -111,6 +114,7 @@
   interface CalcOutcome {
     error: string | null;
     result: Calculation | null;
+    estimate: Calculation | null;
     ytd: Ytd | null;
   }
 
@@ -144,11 +148,13 @@
   let dragOver = $state(false);
   let period = $state.raw<Period>(currentMaxPeriod());
   let disclosureOpen = $state(false);
+  let payDateIncomplete = $state(false);
   let dobIncomplete = $state(false);
   let emailOpen = $state(false);
   let previewProjection = $state.raw<PayslipProjection | null>(null);
   let resetConfirmOpen = $state(false);
   let exporting = $state(false);
+  let printing = $state(false);
   let exportError = $state('');
   let lastSavedFileName = $state('');
   let dirtySinceDownload = $state(false);
@@ -174,9 +180,11 @@
       : 'Previous month',
   );
 
+  let hasPayDate = $derived(form.payDate.trim() !== '');
   let hasDob = $derived(form.dateOfBirth.trim() !== '');
   let hasStartDate = $derived(form.startDate.trim() !== '');
   let hasEndDate = $derived(form.endDate.trim() !== '');
+  let payDateInvalid = $derived(payDateIncomplete || (hasPayDate && !isValidDateOnly(form.payDate)));
   let dobInvalid = $derived(dobIncomplete || (hasDob && !isValidDateOnly(form.dateOfBirth)));
   let startInvalid = $derived(hasStartDate && !isValidDateOnly(form.startDate));
   let endInvalid = $derived(hasEndDate && !isValidDateOnly(form.endDate));
@@ -195,24 +203,26 @@
       form.endDate < form.startDate,
   );
   let dateError = $derived(
-    dobInvalid
-      ? 'Enter a valid date of birth (DD/MM/YYYY) or leave it blank.'
-      : datesOrderInvalid
-        ? 'Date of birth must be before the start date.'
-        : rangeOrderInvalid
-          ? 'End date must be on or after the start date.'
-          : '',
+    payDateInvalid
+      ? 'Enter a valid pay date (DD/MM/YYYY) or leave it blank.'
+      : dobInvalid
+        ? 'Enter a valid date of birth (DD/MM/YYYY) or leave it blank.'
+        : datesOrderInvalid
+          ? 'Date of birth must be before the start date.'
+          : rangeOrderInvalid
+            ? 'End date must be on or after the start date.'
+            : '',
   );
 
   let calcOutcome = $derived.by<CalcOutcome>(() => {
-    if (dateError) return { error: dateError, result: null, ytd: null };
+    if (dateError) return { error: dateError, result: null, estimate: null, ytd: null };
     try {
       const rates = getRateTableForPeriod(period.year, period.month);
       if (!rates) {
-        return { error: 'This pay period is unavailable.', result: null, ytd: null };
+        return { error: 'This pay period is unavailable.', result: null, estimate: null, ytd: null };
       }
       const policy: Policy = {
-        payeMethod: 'cumulative',
+        payeMethod: 'annualized',
         belowFloorHS: 'ird',
         conventionVersion: CONVENTION_VERSION,
       };
@@ -224,7 +234,7 @@
         ...line,
         label: line.label.trim() || 'Deduction',
       }));
-      const result = calculatePayroll({
+      const baseResult = calculatePayroll({
         employee: {
           ...(hasDob && !dobInvalid ? { dateOfBirth: form.dateOfBirth } : {}),
           ...(hasStartDate && !startInvalid ? { startDate: form.startDate } : {}),
@@ -235,7 +245,7 @@
         },
         year: period.year,
         month: period.month,
-        payDate: periodEndDate(period.year, period.month),
+        payDate: hasPayDate && !payDateInvalid ? form.payDate : periodEndDate(period.year, period.month),
         baseSalaryCents: form.grossSalaryCents,
         unpaidDays: 0,
         additions,
@@ -247,22 +257,44 @@
         priorMonths: 0,
         priorPoolPaidCents: 0,
       });
+      const result: Calculation =
+        form.includePaye || baseResult.payeCents === 0
+          ? baseResult
+          : (() => {
+              const statutoryDeductionsCents =
+                baseResult.nisEmployeeCents + baseResult.healthSurchargeCents;
+              const totalDeductionsCents =
+                statutoryDeductionsCents +
+                baseResult.preTaxDeductionsCents +
+                baseResult.postTaxDeductionsCents;
+              return {
+                ...baseResult,
+                payeCents: 0,
+                paye: { ...baseResult.paye, payeForPeriodCents: 0 },
+                statutoryDeductionsCents,
+                totalDeductionsCents,
+                netPayCents: Math.round(baseResult.grossCashCents - totalDeductionsCents),
+              };
+            })();
       const { ytd } = computeYtdAtIssue({
         prior: EMPTY_YTD,
         current: result,
         expectedMissingMonths: [],
       });
-      return { error: null, result, ytd };
+      return { error: null, result, estimate: baseResult, ytd };
     } catch (err) {
       return {
         error: err instanceof Error ? err.message : 'This payslip could not be calculated.',
         result: null,
+        estimate: null,
         ytd: null,
       };
     }
   });
 
   let result = $derived(calcOutcome.result);
+  let estimateResult = $derived(calcOutcome.estimate);
+  let hasEstimatedPaye = $derived((estimateResult?.payeCents ?? 0) > 0);
   let canCalculate = $derived(result !== null && calcOutcome.ytd !== null);
   let calcError = $derived(calcOutcome.error);
 
@@ -290,7 +322,7 @@
     };
     const identity: Employee = {
       id: 'one-time',
-      employeeNumber: WEB_EMPLOYEE_NUMBER,
+      employeeNumber: '',
       fullName: form.employeeName.trim() || 'Employee',
       nisNumber: '',
       birNumber: '',
@@ -315,12 +347,12 @@
       identity,
       result: currentResult,
       ytd: currentYtd,
-      payDate: periodEndDate(period.year, period.month),
+      payDate: hasPayDate && !payDateInvalid ? form.payDate : '',
       paper: 'A4',
       logoDataUrl: logoAsset?.dataUrl,
-      issueRef: ESTIMATE_REF,
+      issueRef: '',
       generatedAt: nowIso,
-      preview: true,
+      preview: false,
       isOneOff: true,
     });
   });
@@ -361,7 +393,6 @@
       month: period.month,
       grossCents: result.grossCashCents,
       netCents: result.netPayCents,
-      issueRef: ESTIMATE_REF,
       includeAmounts: true,
     });
   });
@@ -384,10 +415,12 @@
 
   let isPopulated = $derived(
     form.employeeName.trim() !== '' ||
+      form.payDate !== todayInPortOfSpain() ||
       form.dateOfBirth !== '' ||
       form.startDate !== '' ||
       form.endDate !== '' ||
       form.grossSalaryCents !== 0 ||
+      form.includePaye ||
       form.additions.length > 0 ||
       form.deductions.length > 0 ||
       logoAsset !== null ||
@@ -513,10 +546,18 @@
     previewProjection = projection;
   }
 
-  function handlePrint() {
-    if (!projection) return;
-    const outcome = requestPrint();
-    if (!outcome.ok) showToast(outcome.error, 'error');
+  async function handlePrint() {
+    if (!projection || printing) return;
+    printing = true;
+    try {
+      const { printPayslipPdf } = await import('@/pdf/render');
+      const outcome = await printPayslipPdf(projection);
+      if (!outcome.ok) showToast(outcome.error, 'error');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not prepare payslip for printing.', 'error');
+    } finally {
+      printing = false;
+    }
   }
 
   async function handleCopySummary() {
@@ -560,11 +601,13 @@
     dragOver = false;
     period = currentMaxPeriod();
     disclosureOpen = false;
+    payDateIncomplete = false;
     dobIncomplete = false;
     emailOpen = false;
     previewProjection = null;
     resetConfirmOpen = false;
     exporting = false;
+    printing = false;
     exportError = '';
     lastSavedFileName = '';
     dirtySinceDownload = false;
@@ -909,33 +952,50 @@
               </div>
             </div>
 
-            <div class="form-field">
-              <label class="field-label" for="web-dob">
-                Date of birth <span class="field-optional">(optional)</span>
-              </label>
-              <DateInput
-                id="web-dob"
-                value={form.dateOfBirth}
-                invalid={dobInvalid || datesOrderInvalid}
-                onChange={(iso) => updateForm({ dateOfBirth: iso })}
-                onValidityChange={(incomplete) => {
-                  dobIncomplete = incomplete;
-                }}
-              />
-            </div>
+            <div class="web-form-row-3 span-2">
+              <div class="form-field">
+                <label class="field-label" for="web-pay-date">Pay date</label>
+                <DateInput
+                  id="web-pay-date"
+                  value={form.payDate}
+                  invalid={payDateInvalid}
+                  autocomplete="off"
+                  onChange={(iso) => updateForm({ payDate: iso })}
+                  onValidityChange={(incomplete) => {
+                    payDateIncomplete = incomplete;
+                  }}
+                />
+              </div>
 
-            <div class="form-field">
-              <label class="field-label" for="web-dates-worked">
-                Dates worked <span class="field-optional">(optional)</span>
-              </label>
-              <MonthRangePicker
-                id="web-dates-worked"
-                year={period.year}
-                month={period.month}
-                startDate={form.startDate}
-                endDate={form.endDate}
-                onChange={(start, end) => updateForm({ startDate: start, endDate: end })}
-              />
+              <div class="form-field">
+                <label class="field-label" for="web-dates-worked">
+                  Dates worked <span class="field-optional">(optional)</span>
+                </label>
+                <MonthRangePicker
+                  id="web-dates-worked"
+                  year={period.year}
+                  month={period.month}
+                  startDate={form.startDate}
+                  endDate={form.endDate}
+                  onChange={(start, end) => updateForm({ startDate: start, endDate: end })}
+                />
+              </div>
+
+              <div class="form-field">
+                <label class="field-label" for="web-dob">
+                  Date of birth <span class="field-optional">(optional)</span>
+                </label>
+                <DateInput
+                  id="web-dob"
+                  value={form.dateOfBirth}
+                  invalid={dobInvalid || datesOrderInvalid}
+                  autocomplete="bday"
+                  onChange={(iso) => updateForm({ dateOfBirth: iso })}
+                  onValidityChange={(incomplete) => {
+                    dobIncomplete = incomplete;
+                  }}
+                />
+              </div>
             </div>
 
             {#if dateError}
@@ -1070,38 +1130,61 @@
               <span class="summary-row-label is-strong">Gross Pay</span>
               <span class="summary-row-value num">{formatTTD(result.grossCashCents)}</span>
             </div>
-            <div class="summary-row">
-              <span class="summary-row-label">NIS</span>
-              <span class="summary-row-value num">−{formatTTD(result.nisEmployeeCents)}</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Health Surcharge</span>
-              <span class="summary-row-value num">
-                −{formatTTD(result.healthSurchargeCents)}
-              </span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">PAYE</span>
-              <span class="summary-row-value num">−{formatTTD(result.payeCents)}</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Other Deductions</span>
-              <span class="summary-row-value num">−{formatTTD(otherDeductions)}</span>
-            </div>
+            {#if result.nisEmployeeCents !== 0}
+              <div class="summary-row">
+                <span class="summary-row-label">NIS</span>
+                <span class="summary-row-value num">−{formatTTD(result.nisEmployeeCents)}</span>
+              </div>
+            {/if}
+            {#if result.healthSurchargeCents !== 0}
+              <div class="summary-row">
+                <span class="summary-row-label">Health Surcharge</span>
+                <span class="summary-row-value num">
+                  −{formatTTD(result.healthSurchargeCents)}
+                </span>
+              </div>
+            {/if}
+            {#if hasEstimatedPaye}
+              <div class="summary-row summary-paye-row">
+                <span class="summary-row-label summary-paye-toggle">
+                  <span>{form.includePaye ? 'PAYE' : 'Include PAYE'}</span>
+                  <ToggleSwitch
+                    checked={form.includePaye}
+                    label="Include PAYE"
+                    onChange={(on) => updateForm({ includePaye: on })}
+                  />
+                </span>
+                {#if form.includePaye && result.payeCents !== 0}
+                  <span class="summary-row-value num">−{formatTTD(result.payeCents)}</span>
+                {/if}
+              </div>
+            {/if}
+            {#if otherDeductions !== 0}
+              <div class="summary-row">
+                <span class="summary-row-label">Other Deductions</span>
+                <span class="summary-row-value num">−{formatTTD(otherDeductions)}</span>
+              </div>
+            {/if}
             <div class="summary-hairline"></div>
             <div class="summary-net">
               <span>Net Pay</span>
               <span class="summary-net-value num">{formatTTD(result.netPayCents)}</span>
             </div>
-            <p class="summary-employer">
-              Employer NIS: {formatTTD(result.nisEmployerCents)}
-            </p>
+            {#if result.nisEmployerCents !== 0}
+              <p class="summary-employer">
+                NIS employer contribution: {formatTTD(result.nisEmployerCents)}
+              </p>
+            {/if}
           {:else}
             <p class="web-missing-copy" role="alert">
               {calcError ?? 'This payslip could not be calculated.'}
             </p>
           {/if}
         </section>
+
+        {#if estimateResult}
+          <CalculationDetails result={estimateResult} estimated payeExcluded={!form.includePaye} />
+        {/if}
 
         <div class="ledger-actions-pad">
           {#if negativeNet}
@@ -1130,12 +1213,12 @@
               <button
                 type="button"
                 class="ghost-action"
-                onclick={handlePrint}
-                disabled={!canCalculate || negativeNet}
+                onclick={() => { void handlePrint(); }}
+                disabled={!canCalculate || negativeNet || printing}
                 title={actionsTitle}
               >
                 <Printer size={16} strokeWidth={1.8} aria-hidden="true" />
-                <span>Print</span>
+                <span>{printing ? 'Preparing…' : 'Print'}</span>
               </button>
               <div class="email-wrap" bind:this={emailWrap}>
                 <button

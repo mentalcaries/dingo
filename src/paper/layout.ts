@@ -36,18 +36,29 @@ function split(lines: LedgerLine[], capacity: number): LedgerLine[][] {
 }
 
 export function planPages(p: PayslipProjection) {
-  const earnings: LedgerLine[] = [
-    p.base, ...p.earnings.lines,
-    { label: 'Cash gross', amountCents: p.earnings.cashGrossCents, subtotal: true },
-    { label: 'Gross emoluments', amountCents: p.earnings.grossEmolumentsCents },
-    { label: 'Taxable gross', amountCents: p.earnings.taxableGrossCents, valueOnly: true },
-  ];
-  const deductions: LedgerLine[] = [
-    p.statutory.nis, p.statutory.health, p.statutory.paye,
-    { label: 'Statutory subtotal', amountCents: p.statutory.subtotalCents, subtotal: true },
+  const earnings: LedgerLine[] = [p.base, ...p.earnings.lines,
+    { label: 'Cash gross', amountCents: p.earnings.cashGrossCents, subtotal: true }];
+  if (!p.employee.isOneOff || p.earnings.grossEmolumentsCents !== p.earnings.cashGrossCents) {
+    earnings.push({ label: 'Gross emoluments', amountCents: p.earnings.grossEmolumentsCents });
+  }
+  if (!p.employee.isOneOff || p.earnings.taxableGrossCents !== p.earnings.cashGrossCents) {
+    earnings.push({ label: 'Taxable gross', amountCents: p.earnings.taxableGrossCents, valueOnly: true });
+  }
+  const statutoryLines = [p.statutory.nis, p.statutory.health, p.statutory.paye].filter(
+    (line) => line.amountCents > 0,
+  );
+  const deductions: LedgerLine[] = [...statutoryLines];
+  if (statutoryLines.length > 0 && p.otherDeductions.totalCents > 0) {
+    deductions.push({
+      label: 'Statutory subtotal',
+      amountCents: p.statutory.subtotalCents,
+      subtotal: true,
+    });
+  }
+  deductions.push(
     ...p.otherDeductions.preTax,
     ...p.otherDeductions.postTax.map(line => ({ ...line, detail: 'Post-tax' })),
-  ];
+  );
   if (p.otherDeductions.totalCents) deductions.push({
     label: 'Other deductions', amountCents: p.otherDeductions.totalCents, subtotal: true,
   });

@@ -35,7 +35,7 @@
   #print-root .payslip-sheet {
     border: none !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    padding: 20px 24px !important;
     width: 100% !important;
     max-width: none !important;
   }

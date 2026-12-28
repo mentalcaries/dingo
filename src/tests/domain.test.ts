@@ -26,9 +26,10 @@ import {
 import { createPresetDeduction, createPresetEarning, resolveEarnings } from '@/domain/earnings';
 import { calculationToYtd } from '@/domain/payroll';
 import { computeYtdAtIssue, derivePriorYtd, remittanceTotalsForMonth, computeYearToDate } from '@/domain/ytd';
-import { formatTTD } from '@/domain/money';
+import { formatAmountWithCommas, formatTTD } from '@/domain/money';
+import { buildCalculationBreakdown } from '@/v2/breakdown';
 import { planPages } from '@/paper/layout';
-import { EMPTY_TD1, type Draft, type Employee, type PayslipSnapshot } from '@/domain/types';
+import { EMPTY_TD1, EMPTY_YTD, type Draft, type Employee, type PayslipSnapshot } from '@/domain/types';
 import {
   PayslipSnapshotSchema,
   CompanyProfileSchema,
@@ -537,5 +538,175 @@ describe('Custom date input & month range helpers', () => {
     expect(cells[1]).toEqual({ iso: '2026-12-01', day: 1 });
     expect(cells[31]).toEqual({ iso: '2026-12-31', day: 31 });
     expect(cells[32]).toBeNull();
+  });
+});
+
+describe('Calculation breakdown', () => {
+  function calcFor(overrides: {
+    baseSalaryCents: number;
+    payeMethod?: 'annualized' | 'cumulative';
+    outsidePoolAnnualCents?: number;
+    priorPayeCents?: number;
+    bonusCents?: number;
+    month?: number;
+    dateOfBirth?: string;
+    startDate?: string;
+    endDate?: string;
+  }) {
+    const month = overrides.month ?? 1;
+    return calculatePayroll({
+      employee: {
+        dateOfBirth: overrides.dateOfBirth ?? '1994-06-15',
+        startDate: overrides.startDate ?? '2026-01-01',
+        endDate: overrides.endDate,
+      },
+      year: 2026,
+      month,
+      baseSalaryCents: overrides.baseSalaryCents,
+      unpaidDays: 0,
+      prior: { ...EMPTY_YTD, payeCents: overrides.priorPayeCents ?? 0 },
+      additions: overrides.bonusCents ? [createPresetEarning('bonus', overrides.bonusCents)] : [],
+      deductions: [],
+      td1: { ...EMPTY_TD1, outsidePoolAnnualCents: overrides.outsidePoolAnnualCents ?? 0 },
+      policy: { ...policy, payeMethod: overrides.payeMethod ?? policy.payeMethod },
+      rates: getRateTableForPeriod(2026, month)!,
+    });
+  }
+
+  const zeroValueLines = (
+    breakdown: NonNullable<ReturnType<typeof buildCalculationBreakdown>>,
+  ) => [
+    ...breakdown.meta,
+    ...breakdown.sections.flatMap((section) => section.lines),
+  ].filter(
+    (line) =>
+      /^[−+-]?0\.00$/.test(line.value.trim()) || /^0\.00\s*[×÷]/.test(line.label.trim()),
+  );
+
+  it('returns null for a zero salary', () => {
+    expect(buildCalculationBreakdown(calcFor({ baseSalaryCents: 0 }))).toBeNull();
+  });
+
+  it('hides PAYE and all zero lines for a salary under the PAYE threshold', () => {
+    const result = calcFor({ baseSalaryCents: 620_000 });
+    const breakdown = buildCalculationBreakdown(result);
+    expect(breakdown).not.toBeNull();
+    const headings = breakdown!.sections.map((section) => section.heading);
+    expect(headings.some((heading) => heading.startsWith('NIS · CLASS'))).toBe(true);
+    expect(headings).toContain('HEALTH SURCHARGE');
+    expect(headings).not.toContain('PAYE');
+    expect(zeroValueLines(breakdown!)).toEqual([]);
+  });
+
+  it('renders Mondays, NIS, health surcharge and estimated PAYE for $12,000', () => {
+    const result = calcFor({ baseSalaryCents: 1_200_000 });
+    const breakdown = buildCalculationBreakdown(result, { estimated: true });
+    expect(breakdown).not.toBeNull();
+    expect(breakdown!.meta).toContainEqual({
+      label: 'Mondays in January 2026',
+      value: String(result.countedMondays.length),
+    });
+    const headings = breakdown!.sections.map((section) => section.heading);
+    expect(headings).toContain('NIS · CLASS XIV');
+    expect(headings).toContain('HEALTH SURCHARGE');
+    expect(headings).toContain('PAYE · ESTIMATED');
+    const paye = breakdown!.sections.find((section) => section.heading === 'PAYE · ESTIMATED')!;
+    expect(paye.lines.at(-1)).toEqual({
+      label: `${formatAmountWithCommas(result.paye.payeAnnualCents)} ÷ 12`,
+      value: formatAmountWithCommas(result.payeCents),
+      strong: true,
+    });
+  });
+
+  it.each([0, 100_000])('explains cumulative PAYE with a bonus of %i cents', (bonusCents) => {
+    const result = calcFor({
+      baseSalaryCents: 1_500_000,
+      month: 3,
+      payeMethod: 'cumulative',
+      priorPayeCents: 50_000,
+      bonusCents,
+    });
+    const lines = buildCalculationBreakdown(result)!.sections.at(-1)!.lines;
+    expect(lines).toContainEqual({ label: 'Prior PAYE withheld', value: '−500.00' });
+    expect(lines).toContainEqual({
+      label: 'Regular PAYE (balance ÷ 10)',
+      value: formatAmountWithCommas(result.paye.regularWithholdingCents!),
+    });
+    expect(lines.filter(line => line.label.startsWith('One-off'))).toEqual(
+      bonusCents ? [{ label: 'One-off PAYE this month', value: '250.00' }] : [],
+    );
+    expect(result.paye.regularWithholdingCents! + result.paye.oneOffWithholdingCents!)
+      .toBe(result.payeCents);
+    expect(lines).toContainEqual({
+      label: 'Annual NIS',
+      value: formatAmountWithCommas(result.paye.annualEmployeeNisBaseCents),
+    });
+    expect(lines.at(-1)).toEqual({
+      label: 'Monthly PAYE',
+      value: formatAmountWithCommas(result.payeCents),
+      strong: true,
+    });
+  });
+
+  it('shows only the allowed relief when combined contributions exceed the cap', () => {
+    const result = calcFor({ baseSalaryCents: 2_000_000, outsidePoolAnnualCents: 7_000_000 });
+    const lines = buildCalculationBreakdown(result)!.sections.at(-1)!.lines;
+    expect(lines.filter(line => line.label.includes('relief'))).toEqual([{
+      label: 'NIS and pension relief (capped)',
+      value: `−${formatAmountWithCommas(result.paye.combinedAllowedCents)}`,
+    }]);
+  });
+
+  it('shows only Class Z employer lines for a 65+ employee at $12,000', () => {
+    const result = calcFor({ baseSalaryCents: 1_200_000, dateOfBirth: '1958-01-01' });
+    const breakdown = buildCalculationBreakdown(result);
+    expect(breakdown).not.toBeNull();
+    const headings = breakdown!.sections.map((section) => section.heading);
+    expect(headings.some((heading) => heading.startsWith('NIS · CLASS'))).toBe(true);
+    expect(headings).not.toContain('HEALTH SURCHARGE');
+    const nis = breakdown!.sections.find((section) => section.heading.startsWith('NIS · CLASS'))!;
+    expect(nis.lines.some((line) => line.label === 'Weekly employee contribution')).toBe(false);
+    expect(nis.lines.some((line) => line.label === 'Class Z employer rate')).toBe(true);
+    expect(zeroValueLines(breakdown!)).toEqual([]);
+  });
+
+  it('shows both 25% and 30% tax bands for $110,000 a month', () => {
+    const result = calcFor({ baseSalaryCents: 11_000_000 });
+    const breakdown = buildCalculationBreakdown(result);
+    expect(breakdown).not.toBeNull();
+    const paye = breakdown!.sections.find((section) => section.heading === 'PAYE')!;
+    expect(paye).toBeDefined();
+    expect(paye.lines.some((line) => line.label.includes('25%'))).toBe(true);
+    expect(paye.lines.some((line) => line.label.includes('30%'))).toBe(true);
+  });
+
+  it('shows days worked and contribution weeks for a partial month', () => {
+    const result = calcFor({
+      baseSalaryCents: 620_000,
+      month: 12,
+      startDate: '2026-12-06',
+      endDate: '2026-12-19',
+    });
+    const breakdown = buildCalculationBreakdown(result);
+    expect(breakdown).not.toBeNull();
+    expect(breakdown!.meta).toContainEqual({ label: 'Days worked', value: '14 of 31' });
+    expect(breakdown!.meta).toContainEqual({ label: 'Contribution weeks', value: '2' });
+    expect(breakdown!.meta.some((line) => line.label.startsWith('Mondays in '))).toBe(false);
+  });
+
+  it('labels estimated PAYE as not deducted when excluded and still omits zero PAYE', () => {
+    const calc12k = calcFor({ baseSalaryCents: 1_200_000, month: 12, payeMethod: 'annualized' });
+    const excluded = buildCalculationBreakdown(calc12k, { estimated: true, payeExcluded: true });
+    expect(excluded).not.toBeNull();
+    const payeSection = excluded!.sections.find((s) => s.heading === 'PAYE · ESTIMATED (NOT DEDUCTED)');
+    expect(payeSection).toBeDefined();
+    expect(payeSection!.lines.at(-1)?.value).toBe(formatAmountWithCommas(calc12k.payeCents));
+    expect(zeroValueLines(excluded!)).toEqual([]);
+
+    const calc6k = calcFor({ baseSalaryCents: 620_000, month: 12, payeMethod: 'annualized' });
+    const underThreshold = buildCalculationBreakdown(calc6k, { estimated: true, payeExcluded: true });
+    expect(underThreshold).not.toBeNull();
+    expect(underThreshold!.sections.some((s) => s.heading.startsWith('PAYE'))).toBe(false);
+    expect(zeroValueLines(underThreshold!)).toEqual([]);
   });
 });

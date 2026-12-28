@@ -173,6 +173,14 @@ export function projectPayslip(source: ProjectionSource): PayslipProjection {
 
   const periodStart = periodStartDate(result.year, result.month);
   const periodEnd = periodEndDate(result.year, result.month);
+  const effectiveStart =
+    identity.startDate && identity.startDate > periodStart && identity.startDate <= periodEnd
+      ? identity.startDate
+      : periodStart;
+  const effectiveEnd =
+    identity.endDate && identity.endDate >= periodStart && identity.endDate < periodEnd
+      ? identity.endDate
+      : periodEnd;
   const generatedAt = source.generatedAt ?? new Date().toISOString();
 
   return {
@@ -211,8 +219,8 @@ export function projectPayslip(source: ProjectionSource): PayslipProjection {
       isOneOff: source.isOneOff ?? false,
     },
     pay: {
-      startDate: periodStart,
-      endDate: periodEnd,
+      startDate: effectiveStart,
+      endDate: effectiveEnd,
       payDate: source.payDate,
       verifiedAt: result.rateSetVerifiedAt,
     },

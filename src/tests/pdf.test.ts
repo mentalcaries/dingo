@@ -294,4 +294,49 @@ describe('pdf-lib payslip renderer', () => {
       expect(pdf.getPageCount()).toBe(planPages(withPaper).length);
     }
   });
+
+  it('omits zero-value statutory deductions and redundant labels for one-time payslips', async () => {
+    const base = makeProjection({ additions: [], deductions: [] });
+    const oneTime: PayslipProjection = {
+      ...base,
+      preview: false,
+      issueRef: '',
+      employee: {
+        ...base.employee,
+        employeeNumber: '',
+        isOneOff: true,
+      },
+      statutory: {
+        ...base.statutory,
+        paye: { ...base.statutory.paye, amountCents: 0 },
+      },
+      totals: {
+        totalDeductionsCents: base.statutory.nis.amountCents + base.statutory.health.amountCents,
+        netPayCents:
+          base.earnings.cashGrossCents -
+          (base.statutory.nis.amountCents + base.statutory.health.amountCents),
+      },
+    };
+    const pages = planPages(oneTime);
+    const dedLabels = pages.flatMap((page) => page.columns[1].map((line) => line.label));
+    expect(dedLabels).not.toContain('PAYE Income Tax');
+    expect(dedLabels).not.toContain('Statutory subtotal');
+
+    const earnLabels = pages.flatMap((page) => page.columns[0].map((line) => line.label));
+    expect(earnLabels).not.toContain('Gross emoluments');
+    expect(earnLabels).not.toContain('Taxable gross');
+
+    const bytes = await buildPayslipPdfBytes(oneTime);
+    expectPdfHeader(bytes);
+    const pdf = await PDFDocument.load(bytes);
+    expect(pdf.getPageCount()).toBe(1);
+
+    const noPayDate: PayslipProjection = {
+      ...oneTime,
+      pay: { ...oneTime.pay, payDate: '' },
+    };
+    const noPayDateBytes = await buildPayslipPdfBytes(noPayDate);
+    expectPdfHeader(noPayDateBytes);
+    expect((await PDFDocument.load(noPayDateBytes)).getPageCount()).toBe(1);
+  });
 });

@@ -79,6 +79,18 @@
   padding: 18px 0;
 }
 
+.web-form-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 720px) {
+  .web-form-row-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .web-form-grid .web-field-note {
   margin-top: 4px;
 }
@@ -175,6 +187,12 @@
   padding: 12px var(--web-gutter, 28px) 16px;
 }
 
+.summary-paye-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .web-missing-copy {
   margin: 0;
   font-size: 13.5px;
@@ -230,7 +248,7 @@
   .web-page #print-root .payslip-sheet {
     border: none !important;
     box-shadow: none !important;
-    padding: 0 !important;
+    padding: 20px 24px !important;
     width: 100% !important;
     max-width: none !important;
   }

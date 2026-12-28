@@ -8,6 +8,7 @@
     placeholder = 'DD/MM/YYYY',
     invalid = false,
     ariaLabel,
+    autocomplete = 'off',
     onChange,
     onValidityChange,
   }: {
@@ -16,6 +17,7 @@
     placeholder?: string;
     invalid?: boolean;
     ariaLabel?: string;
+    autocomplete?: 'off' | 'bday';
     onChange: (iso: string) => void;
     onValidityChange?: (incomplete: boolean) => void;
   } = $props();
@@ -112,7 +114,7 @@
     bind:this={inputEl}
     type="text"
     inputmode="numeric"
-    autocomplete="bday"
+    {autocomplete}
     spellcheck={false}
     class="date-input"
     value={display}

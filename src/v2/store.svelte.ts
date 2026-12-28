@@ -223,12 +223,18 @@ export class V2Store {
   };
 
   printProjectionNow = (projection: PayslipProjection): void => {
-    this.printProjection = projection;
-    void tick().then(() => {
+    void (async () => {
+      try {
+        const { printPayslipPdf } = await import('@/pdf/render');
+        const outcome = await printPayslipPdf(projection);
+        if (outcome.ok) return;
+      } catch {}
+      this.printProjection = projection;
+      await tick();
       if (!this.mounted || this.printProjection !== projection) return;
       const result = requestPrint();
       if (!result.ok) this.showToast(result.error, 'error');
-    });
+    })();
   };
 
   retryHydration = (): void => {

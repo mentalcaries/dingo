@@ -21,10 +21,10 @@ const COLORS = {
   netBand: '#E6F8DB',
 } as const;
 
-const MARGIN_X = 32;
-const MARGIN_TOP = 30;
-const MARGIN_BOTTOM = 30;
-const LEDGER_COLUMN_GAP = 12;
+const MARGIN_X = 40;
+const MARGIN_TOP = 38;
+const MARGIN_BOTTOM = 34;
+const LEDGER_COLUMN_GAP = 18;
 const LEDGER_AMOUNT_WIDTH = 102;
 
 function hexColor(hex: string): RgbColor {
@@ -463,11 +463,11 @@ function drawHeader(ctx: PageContext, p: PayslipProjection, logo: EmbeddedLogo |
     rightTop += 10.5;
   };
   drawRightMeta(p.periodLabel);
-  drawRightMeta(`Ref ${p.issueRef}`);
+  if (p.issueRef) drawRightMeta(`Ref ${p.issueRef}`);
   if (p.preview) drawRightMeta('PREVIEW - NOT ISSUED');
 
-  const ruleTop = Math.max(leftTop, rightTop, logoBottom) + 4;
-  drawRule(ctx, MARGIN_X, ruleTop, contentWidth, 0.5, RULE);
+  const ruleTop = Math.max(leftTop, rightTop, logoBottom, top + 44) + 14;
+  drawRule(ctx, MARGIN_X, ruleTop, contentWidth, 1.25, INK);
   return ruleTop;
 }
 
@@ -476,9 +476,9 @@ function drawMetadata(ctx: PageContext, p: PayslipProjection, top: number): numb
   const halfWidth = contentWidth / 2;
   const leftX = MARGIN_X;
   const leftWidth = halfWidth - 8;
-  const rightX = MARGIN_X + halfWidth + 4;
+  const rightX = MARGIN_X + contentWidth;
   const rightWidth = halfWidth - 4;
-  const startTop = top + 8;
+  const startTop = top + 14;
   let leftTop = startTop;
 
   const name = [p.employee.fullName, p.employee.employeeNumber].filter(Boolean).join(' \u00b7 ');
@@ -534,19 +534,23 @@ function drawMetadata(ctx: PageContext, p: PayslipProjection, top: number): numb
     font: ctx.kit.regular,
     color: SECONDARY,
     maxWidth: rightWidth,
+    align: 'right',
   });
-  rightTop += 10.5;
-  drawLine(ctx, `Pay date ${formatDateDMY(p.pay.payDate)}`, {
-    x: rightX,
-    top: rightTop,
-    size: 8,
-    font: ctx.kit.regular,
-    color: SECONDARY,
-    maxWidth: rightWidth,
-  });
-  rightTop += 10.5;
+  rightTop += 11.5;
+  if (p.pay.payDate) {
+    drawLine(ctx, `Pay date ${formatDateDMY(p.pay.payDate)}`, {
+      x: rightX,
+      top: rightTop,
+      size: 8,
+      font: ctx.kit.regular,
+      color: SECONDARY,
+      maxWidth: rightWidth,
+      align: 'right',
+    });
+    rightTop += 11.5;
+  }
 
-  const ruleTop = Math.max(leftTop, rightTop, startTop + 10) + 8;
+  const ruleTop = Math.max(leftTop, rightTop, startTop + 14) + 14;
   drawRule(ctx, MARGIN_X, ruleTop, contentWidth, 0.5, RULE);
   return ruleTop;
 }
@@ -628,53 +632,8 @@ function drawLedgerColumn(
 }
 
 const NET_BAND_HEIGHT = 46;
-const BLOCK_GAP = 8;
+const EMPLOYER_ROW_HEIGHT = 28;
 const YTD_BLOCK_HEIGHT = 62;
-
-interface EmployerBoxLayout {
-  pad: number;
-  leftWidth: number;
-  rightWidth: number;
-  titleLines: string[];
-  noteLines: string[];
-  rows: Array<{ label: string; amount: string }>;
-  height: number;
-}
-
-function layoutEmployerBox(
-  kit: TextKit,
-  p: PayslipProjection,
-  contentWidth: number,
-): EmployerBoxLayout {
-  const pad = 8;
-  const rightWidth = 154;
-  const gap = 12;
-  const leftWidth = Math.max(80, contentWidth - pad * 2 - rightWidth - gap);
-  const titleLines = wrapText(kit, 'Employer statutory contributions', kit.bold, 9, leftWidth, 2);
-  const noteLines = p.employer.note
-    ? wrapText(kit, p.employer.note, kit.regular, 7.5, leftWidth, 3)
-    : [];
-  const leftHeight =
-    titleLines.length * 12 + (noteLines.length > 0 ? 2 + noteLines.length * 9.5 : 0);
-
-  const rows: Array<{ label: string; amount: string }> = [
-    { label: 'NIS employer', amount: formatTTD(p.employer.regularCents) },
-  ];
-  if (p.employer.classZCents > 0) {
-    rows.push({ label: 'Employer Class Z', amount: formatTTD(p.employer.classZCents) });
-  }
-  rows.push({ label: 'Employer total', amount: formatTTD(p.employer.totalCents) });
-  const rightHeight = rows.length * 10.5;
-  return {
-    pad,
-    leftWidth,
-    rightWidth,
-    titleLines,
-    noteLines,
-    rows,
-    height: Math.max(leftHeight, rightHeight) + pad * 2,
-  };
-}
 
 function drawNetBand(ctx: PageContext, p: PayslipProjection, top: number): number {
   const contentWidth = contentWidthOf(ctx);
@@ -725,15 +684,10 @@ function drawNetBand(ctx: PageContext, p: PayslipProjection, top: number): numbe
   return top + height;
 }
 
-function drawEmployerBox(
-  ctx: PageContext,
-  top: number,
-  layout: EmployerBoxLayout,
-): number {
+function drawEmployerBox(ctx: PageContext, p: PayslipProjection, top: number): number {
   const contentWidth = contentWidthOf(ctx);
   const x = MARGIN_X;
-  const { pad, leftWidth, rightWidth, titleLines, noteLines, rows, height } = layout;
-
+  const height = EMPLOYER_ROW_HEIGHT;
   ctx.page.drawRectangle({
     x,
     y: ctx.pageHeight - (top + height),
@@ -742,54 +696,24 @@ function drawEmployerBox(
     borderColor: RULE,
     borderWidth: 0.75,
   });
-
-  let leftTop = top + pad;
-  for (const titleLine of titleLines) {
-    drawLine(ctx, titleLine, {
-      x: x + pad,
-      top: leftTop,
-      size: 9,
-      font: ctx.kit.bold,
-      color: INK,
-      maxWidth: leftWidth,
-    });
-    leftTop += 12;
-  }
-  if (noteLines.length > 0) leftTop += 2;
-  for (const noteLine of noteLines) {
-    drawLine(ctx, noteLine, {
-      x: x + pad,
-      top: leftTop,
-      size: 7.5,
-      font: ctx.kit.regular,
-      color: SECONDARY,
-      maxWidth: leftWidth,
-    });
-    leftTop += 9.5;
-  }
-
-  const rightX = x + contentWidth - pad - rightWidth;
-  let rightTop = top + pad;
-  for (const row of rows) {
-    drawLine(ctx, row.label, {
-      x: rightX,
-      top: rightTop,
-      size: 8,
-      font: ctx.kit.regular,
-      color: SECONDARY,
-      maxWidth: rightWidth - 78,
-    });
-    drawLine(ctx, row.amount, {
-      x: x + contentWidth - pad,
-      top: rightTop,
-      size: 8,
-      font: ctx.kit.regular,
-      color: INK,
-      maxWidth: 76,
-      align: 'right',
-    });
-    rightTop += 10.5;
-  }
+  const textTop = top + 9;
+  drawLine(ctx, 'NIS employer contribution', {
+    x: x + 10,
+    top: textTop,
+    size: 8.5,
+    font: ctx.kit.bold,
+    color: INK,
+    maxWidth: contentWidth - 130,
+  });
+  drawLine(ctx, formatTTD(p.employer.totalCents), {
+    x: x + contentWidth - 10,
+    top: textTop,
+    size: 8.5,
+    font: ctx.kit.bold,
+    color: INK,
+    maxWidth: 110,
+    align: 'right',
+  });
   return top + height;
 }
 
@@ -813,7 +737,7 @@ function drawYtdBlock(ctx: PageContext, p: PayslipProjection, top: number): numb
       { label: 'Cash gross', value: formatTTD(p.ytd.cashGrossCents) },
       { label: 'Taxable gross', value: formatTTD(p.ytd.taxableGrossCents) },
       { label: 'NIS employee', value: formatTTD(p.ytd.employeeNisCents) },
-      { label: 'NIS employer', value: formatTTD(p.ytd.employerNisCents) },
+      { label: 'NIS employer contribution', value: formatTTD(p.ytd.employerNisCents) },
     ],
     [
       { label: 'Health Surcharge', value: formatTTD(p.ytd.hsCents) },
@@ -853,11 +777,20 @@ function drawYtdBlock(ctx: PageContext, p: PayslipProjection, top: number): numb
 function buildFooterLines(kit: TextKit, p: PayslipProjection, contentWidth: number): string[] {
   const leftWidth = contentWidth - 64;
   const lines: string[] = [];
+  if (p.employee.isOneOff) {
+    lines.push(...wrapText(kit, `Generated ${formatDateDMY(p.generatedDate)}.`, kit.regular, 8, leftWidth));
+    lines.push(...wrapText(kit, p.disclaimer, kit.regular, 8, leftWidth));
+    return lines;
+  }
   lines.push(...wrapText(kit, p.remittanceCopy, kit.regular, 8, leftWidth));
-  const metaLine = `Generated ${formatDateDMY(p.generatedDate)} \u00b7 Ref ${p.issueRef} \u00b7 ${
-    p.rateSetId
-  } \u00b7 ${p.methodLabel} \u00b7 Rates verified ${formatDateDMY(p.pay.verifiedAt)}.`;
-  lines.push(...wrapText(kit, metaLine, kit.regular, 8, leftWidth));
+  const parts = [
+    `Generated ${formatDateDMY(p.generatedDate)}`,
+    ...(p.issueRef ? [`Ref ${p.issueRef}`] : []),
+    p.rateSetId,
+    p.methodLabel,
+    `Rates verified ${formatDateDMY(p.pay.verifiedAt)}.`,
+  ];
+  lines.push(...wrapText(kit, parts.join(' \u00b7 '), kit.regular, 8, leftWidth));
   lines.push(...wrapText(kit, p.disclaimer, kit.regular, 8, leftWidth));
   return lines;
 }
@@ -884,15 +817,31 @@ function drawFooter(
     });
     top += lineHeight;
   }
-  drawLine(ctx, `Page ${pageNumber} of ${pageCount}`, {
-    x: MARGIN_X + contentWidth,
-    top: footerTop + 6,
-    size: 8,
-    font: ctx.kit.regular,
-    color: SECONDARY,
-    maxWidth: 60,
-    align: 'right',
-  });
+  if (pageCount > 1) {
+    drawLine(ctx, `Page ${pageNumber} of ${pageCount}`, {
+      x: MARGIN_X + contentWidth,
+      top: footerTop + 6,
+      size: 8,
+      font: ctx.kit.regular,
+      color: SECONDARY,
+      maxWidth: 60,
+      align: 'right',
+    });
+  }
+}
+
+function drawSummaryBlocks(ctx: PageContext, p: PayslipProjection, startTop: number): void {
+  const showEmployer = p.employer.totalCents > 0;
+  const showYtd = !p.employee.isOneOff;
+  let y = drawNetBand(ctx, p, startTop);
+  if (showEmployer) {
+    y += 10;
+    y = drawEmployerBox(ctx, p, y);
+  }
+  if (showYtd) {
+    y += 16;
+    drawYtdBlock(ctx, p, y);
+  }
 }
 
 function drawPage(
@@ -900,12 +849,11 @@ function drawPage(
   p: PayslipProjection,
   planned: ReturnType<typeof planPages>[number],
   logo: EmbeddedLogo | null,
-  footerLines: string[],
-): void {
+): { overflowed: boolean } {
   const contentWidth = contentWidthOf(ctx);
   const headerBottom = drawHeader(ctx, p, logo);
   const metadataBottom = drawMetadata(ctx, p, headerBottom);
-  const ledgerTop = metadataBottom + 12;
+  const ledgerTop = metadataBottom + 22;
 
   const columnWidth = (contentWidth - LEDGER_COLUMN_GAP) / 2;
   const leftBottom = drawLedgerColumn(
@@ -926,24 +874,24 @@ function drawPage(
   );
   const ledgerBottom = Math.max(leftBottom, rightBottom);
 
-  const footerLineHeight = 9.5;
-  const footerHeight = 6 + footerLines.length * footerLineHeight + 2;
-  const footerTop = ctx.pageHeight - MARGIN_BOTTOM - footerHeight;
-
+  let overflowed = false;
   if (planned.last) {
-    const employerLayout = layoutEmployerBox(ctx.kit, p, contentWidth);
+    const showEmployer = p.employer.totalCents > 0;
+    const showYtd = !p.employee.isOneOff;
     const blocksHeight =
-      NET_BAND_HEIGHT + BLOCK_GAP + employerLayout.height + BLOCK_GAP + YTD_BLOCK_HEIGHT;
-    const contentLimit = footerTop - 8;
-    let bottomTop = Math.max(ledgerBottom + 4, contentLimit - blocksHeight);
-    bottomTop = drawNetBand(ctx, p, bottomTop);
-    bottomTop += BLOCK_GAP;
-    bottomTop = drawEmployerBox(ctx, bottomTop, employerLayout);
-    bottomTop += BLOCK_GAP;
-    drawYtdBlock(ctx, p, bottomTop);
+      NET_BAND_HEIGHT +
+      (showEmployer ? 10 + EMPLOYER_ROW_HEIGHT : 0) +
+      (showYtd ? 16 + YTD_BLOCK_HEIGHT : 0);
+    const naturalTop = Math.max(ledgerBottom + 24, 348);
+    const footerLines = buildFooterLines(ctx.kit, p, contentWidth);
+    const footerTop = ctx.pageHeight - MARGIN_BOTTOM - (6 + footerLines.length * 9.5 + 2);
+    if (naturalTop + blocksHeight <= footerTop - 12) {
+      drawSummaryBlocks(ctx, p, naturalTop);
+    } else {
+      overflowed = true;
+    }
   }
-
-  drawFooter(ctx, footerLines, footerTop, planned.number, planned.count);
+  return { overflowed };
 }
 
 async function buildPayslipPdf(
@@ -967,8 +915,13 @@ async function buildPayslipPdf(
   const pages = planPages(projection);
   const contentWidth = paper.width - MARGIN_X * 2;
   const footerLines = buildFooterLines(kit, projection, contentWidth);
+  const footerLineHeight = 9.5;
+  const footerHeight = 6 + footerLines.length * footerLineHeight + 2;
+  const footerTop = paper.height - MARGIN_BOTTOM - footerHeight;
 
-  for (const planned of pages) {
+  const contexts: PageContext[] = [];
+  let needsSummaryPage = false;
+  for (let i = 0; i < pages.length; i++) {
     const page = pdfDoc.addPage([paper.width, paper.height]);
     const ctx: PageContext = {
       page,
@@ -976,7 +929,26 @@ async function buildPayslipPdf(
       pageWidth: paper.width,
       kit,
     };
-    drawPage(ctx, projection, planned, logo, footerLines);
+    contexts.push(ctx);
+    const { overflowed } = drawPage(ctx, projection, pages[i], logo);
+    if (overflowed) needsSummaryPage = true;
+  }
+
+  if (needsSummaryPage) {
+    const extraPage = pdfDoc.addPage([paper.width, paper.height]);
+    const extraCtx: PageContext = {
+      page: extraPage,
+      pageHeight: paper.height,
+      pageWidth: paper.width,
+      kit,
+    };
+    const headerBottom = drawHeader(extraCtx, projection, logo);
+    drawSummaryBlocks(extraCtx, projection, headerBottom + 24);
+    contexts.push(extraCtx);
+  }
+
+  for (let i = 0; i < contexts.length; i++) {
+    drawFooter(contexts[i], footerLines, footerTop, i + 1, contexts.length);
   }
 
   return pdfDoc.save();
@@ -995,11 +967,81 @@ export async function exportPayslipPdf(projection: PayslipProjection) {
   }
   const company = { ...projection.company, logoDataUrl };
   const bytes = await buildPayslipPdf({ ...projection, company }, logoDataUrl);
+  const nameKey =
+    projection.employee.employeeNumber || projection.employee.fullName || 'payslip';
   return saveBinaryFile({
-    suggestedName: pdfFilename(projection.year, projection.month, projection.employee.employeeNumber),
+    suggestedName: pdfFilename(projection.year, projection.month, nameKey),
     data: bytes,
     mimeType: 'application/pdf',
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
     title: 'Export payslip PDF',
   });
+}
+
+export async function printPayslipPdf(
+  projection: PayslipProjection,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return { ok: false, error: 'Printing is unavailable in this environment.' };
+  }
+  try {
+    let logoDataUrl: string | undefined;
+    try {
+      logoDataUrl = await pdfLogo(projection.company.logoDataUrl);
+    } catch {
+      logoDataUrl = undefined;
+    }
+    const company = { ...projection.company, logoDataUrl };
+    const bytes = await buildPayslipPdf({ ...projection, company }, logoDataUrl);
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const blob = new Blob([copy], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.setAttribute('data-dingo-print-frame', 'true');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.style.visibility = 'hidden';
+
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      iframe.remove();
+      URL.revokeObjectURL(url);
+    };
+    const timer = window.setTimeout(cleanup, 120_000);
+
+    iframe.onload = () => {
+      try {
+        const win = iframe.contentWindow;
+        if (!win) throw new Error('Print frame unavailable');
+        win.addEventListener('afterprint', () => {
+          window.clearTimeout(timer);
+          cleanup();
+        }, { once: true });
+        win.focus();
+        win.print();
+      } catch {
+        window.clearTimeout(timer);
+        iframe.remove();
+        window.open(url, '_blank', 'noopener,noreferrer');
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+    };
+    iframe.src = url;
+    document.body.appendChild(iframe);
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Could not prepare payslip for printing.',
+    };
+  }
 }

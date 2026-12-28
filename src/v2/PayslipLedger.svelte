@@ -108,6 +108,7 @@
     projectionFromSnapshot,
     type PayslipProjection,
   } from '@/paper/projection';
+  import CalculationDetails from './CalculationDetails.svelte';
   import CurrencyInput from './CurrencyInput.svelte';
   import EmailPopover from './EmailPopover.svelte';
   import Modal from './Modal.svelte';
@@ -1304,31 +1305,43 @@
           <span class="summary-row-label is-strong">Gross Pay</span>
           <span class="summary-row-value num">{formatTTD(result.grossCashCents)}</span>
         </div>
-        <div class="summary-row">
-          <span class="summary-row-label">NIS</span>
-          <span class="summary-row-value num">−{formatTTD(result.nisEmployeeCents)}</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-row-label">Health Surcharge</span>
-          <span class="summary-row-value num">
-            −{formatTTD(result.healthSurchargeCents)}
-          </span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-row-label">PAYE</span>
-          <span class="summary-row-value num">−{formatTTD(result.payeCents)}</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-row-label">Other Deductions</span>
-          <span class="summary-row-value num">−{formatTTD(otherDeductions)}</span>
-        </div>
+        {#if result.nisEmployeeCents !== 0}
+          <div class="summary-row">
+            <span class="summary-row-label">NIS</span>
+            <span class="summary-row-value num">−{formatTTD(result.nisEmployeeCents)}</span>
+          </div>
+        {/if}
+        {#if result.healthSurchargeCents !== 0}
+          <div class="summary-row">
+            <span class="summary-row-label">Health Surcharge</span>
+            <span class="summary-row-value num">
+              −{formatTTD(result.healthSurchargeCents)}
+            </span>
+          </div>
+        {/if}
+        {#if result.payeCents !== 0}
+          <div class="summary-row">
+            <span class="summary-row-label">PAYE</span>
+            <span class="summary-row-value num">−{formatTTD(result.payeCents)}</span>
+          </div>
+        {/if}
+        {#if otherDeductions !== 0}
+          <div class="summary-row">
+            <span class="summary-row-label">Other Deductions</span>
+            <span class="summary-row-value num">−{formatTTD(otherDeductions)}</span>
+          </div>
+        {/if}
         <div class="summary-hairline"></div>
         <div class="summary-net">
           <span>Net Pay</span>
           <span class="summary-net-value num">{formatTTD(result.netPayCents)}</span>
         </div>
-        <p class="summary-employer">Employer NIS: {formatTTD(employerNis)}</p>
+        {#if employerNis !== 0}
+          <p class="summary-employer">NIS employer contribution: {formatTTD(employerNis)}</p>
+        {/if}
       </section>
+
+      <CalculationDetails {result} />
 
       <div class="ledger-actions-pad">
         {#if draftSaveError && !saved}
