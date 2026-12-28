@@ -1,0 +1,1329 @@
+{
+  "version": "2.28",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "Page 1",
+      "children": [
+        {
+          "type": "frame",
+          "id": "MFuDW",
+          "x": 0,
+          "y": 0,
+          "name": "A — Dingo profile",
+          "width": 336,
+          "height": 600,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "A9D1s",
+              "x": 28,
+              "y": 24,
+              "name": "DINGO    /    A",
+              "width": 150,
+              "height": 22,
+              "fill": "#168443",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "700",
+              "textAlignVertical": "middle",
+              "content": "DINGO    /    A",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "b4bjq",
+              "x": 222,
+              "y": 24,
+              "name": "ID   MFuDW",
+              "width": 110,
+              "height": 22,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "500",
+              "textAlignVertical": "middle",
+              "content": "ID   MFuDW",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "rbTq4",
+              "x": 28,
+              "y": 55,
+              "name": "Dingo profile",
+              "width": 300,
+              "height": 35,
+              "fill": "#1D2523",
+              "fontFamily": "DM Sans",
+              "fontSize": 25,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "Dingo profile",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "FEAjr",
+              "x": 28,
+              "y": 106,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "frame",
+              "id": "bEy4Z",
+              "x": 104,
+              "y": 151,
+              "name": "App icon · 128",
+              "width": 128,
+              "height": 128,
+              "fill": "#168443",
+              "cornerRadius": 30,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "wXkeB",
+                  "x": 20,
+                  "y": 20,
+                  "name": "A — Dingo profile / 1",
+                  "width": 88,
+                  "height": 88,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 30l5-13-2-15 10 8 6-7 0 9 3 4 7 3-3 5-9 0-5 6z m14-15l4 3 1-3z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "C6Saa",
+              "x": 28,
+              "y": 311,
+              "name": "APP ICON     /     128 PX",
+              "width": 260,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "APP ICON     /     128 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "LBBYD",
+              "x": 28,
+              "y": 344,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "text",
+              "id": "OiN2p",
+              "x": 28,
+              "y": 362,
+              "name": "TOP BAR     /     24 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "TOP BAR     /     24 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "aauH0",
+              "x": 28,
+              "y": 395,
+              "name": "Top bar",
+              "width": 280,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "tt5fp",
+                  "x": 18,
+                  "y": 16,
+                  "name": "A — Dingo profile / 1",
+                  "width": 24,
+                  "height": 24,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 30l5-13-2-15 10 8 6-7 0 9 3 4 7 3-3 5-9 0-5 6z m14-15l4 3 1-3z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "WVFcd",
+                  "x": 52,
+                  "y": 12,
+                  "name": "Dingo",
+                  "width": 170,
+                  "height": 31,
+                  "fill": "#1D2523",
+                  "fontFamily": "DM Sans",
+                  "fontSize": 21,
+                  "fontWeight": "600",
+                  "textAlignVertical": "middle",
+                  "content": "Dingo",
+                  "textGrowth": "fixed-width-height"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "uhm09",
+              "x": 28,
+              "y": 477,
+              "name": "FAVICON     /     16 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "FAVICON     /     16 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "H5ODaR",
+              "x": 28,
+              "y": 510,
+              "name": "Small size 0",
+              "width": 135,
+              "height": 56,
+              "fill": "#168443",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "bp8OE",
+                  "x": 59,
+                  "y": 20,
+                  "name": "A — Dingo profile / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 30l5-13-2-15 10 8 6-7 0 9 3 4 7 3-3 5-9 0-5 6z m14-15l4 3 1-3z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Wi4eM",
+              "x": 173,
+              "y": 510,
+              "name": "Small size 1",
+              "width": 135,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "Hx8AO",
+                  "x": 59,
+                  "y": 20,
+                  "name": "A — Dingo profile / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 30l5-13-2-15 10 8 6-7 0 9 3 4 7 3-3 5-9 0-5 6z m14-15l4 3 1-3z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "mlg4N",
+          "x": 350,
+          "y": 0,
+          "name": "B — Folded slip",
+          "width": 336,
+          "height": 600,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "rw8We",
+              "x": 28,
+              "y": 24,
+              "name": "DINGO    /    B",
+              "width": 150,
+              "height": 22,
+              "fill": "#168443",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "700",
+              "textAlignVertical": "middle",
+              "content": "DINGO    /    B",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "o1xZgA",
+              "x": 222,
+              "y": 24,
+              "name": "ID   mlg4N",
+              "width": 110,
+              "height": 22,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "500",
+              "textAlignVertical": "middle",
+              "content": "ID   mlg4N",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "S8Hg1",
+              "x": 28,
+              "y": 55,
+              "name": "Folded slip",
+              "width": 300,
+              "height": 35,
+              "fill": "#1D2523",
+              "fontFamily": "DM Sans",
+              "fontSize": 25,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "Folded slip",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "E9pn3h",
+              "x": 28,
+              "y": 106,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "frame",
+              "id": "jUGui",
+              "x": 104,
+              "y": 151,
+              "name": "App icon · 128",
+              "width": 128,
+              "height": 128,
+              "fill": "#168443",
+              "cornerRadius": 30,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "q1rXyN",
+                  "x": 20,
+                  "y": 20,
+                  "name": "B — Folded slip / 1",
+                  "width": 88,
+                  "height": 88,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 2h12c8 0 14 6 14 14 0 8-6 14-14 14h-1v-7h1c4 0 7-3 7-7 0-4-3-7-7-7h-5v10h-7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "rwqvS",
+                  "x": 20,
+                  "y": 20,
+                  "name": "B — Folded slip / 2",
+                  "width": 88,
+                  "height": 88,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 21h9v9z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "h3CO1",
+              "x": 28,
+              "y": 311,
+              "name": "APP ICON     /     128 PX",
+              "width": 260,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "APP ICON     /     128 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "II4uz",
+              "x": 28,
+              "y": 344,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "text",
+              "id": "gIqxS",
+              "x": 28,
+              "y": 362,
+              "name": "TOP BAR     /     24 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "TOP BAR     /     24 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "V3xlv9",
+              "x": 28,
+              "y": 395,
+              "name": "Top bar",
+              "width": 280,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "aMiH7",
+                  "x": 18,
+                  "y": 16,
+                  "name": "B — Folded slip / 1",
+                  "width": 24,
+                  "height": 24,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 2h12c8 0 14 6 14 14 0 8-6 14-14 14h-1v-7h1c4 0 7-3 7-7 0-4-3-7-7-7h-5v10h-7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "rVY85",
+                  "x": 18,
+                  "y": 16,
+                  "name": "B — Folded slip / 2",
+                  "width": 24,
+                  "height": 24,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 21h9v9z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "Lx4eJ",
+                  "x": 52,
+                  "y": 12,
+                  "name": "Dingo",
+                  "width": 170,
+                  "height": 31,
+                  "fill": "#1D2523",
+                  "fontFamily": "DM Sans",
+                  "fontSize": 21,
+                  "fontWeight": "600",
+                  "textAlignVertical": "middle",
+                  "content": "Dingo",
+                  "textGrowth": "fixed-width-height"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "y5Lx4K",
+              "x": 28,
+              "y": 477,
+              "name": "FAVICON     /     16 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "FAVICON     /     16 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "GZS8R",
+              "x": 28,
+              "y": 510,
+              "name": "Small size 0",
+              "width": 135,
+              "height": 56,
+              "fill": "#168443",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "Y94VF",
+                  "x": 59,
+                  "y": 20,
+                  "name": "B — Folded slip / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 2h12c8 0 14 6 14 14 0 8-6 14-14 14h-1v-7h1c4 0 7-3 7-7 0-4-3-7-7-7h-5v10h-7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "nleT8",
+                  "x": 59,
+                  "y": 20,
+                  "name": "B — Folded slip / 2",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 21h9v9z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "ICXCO",
+              "x": 173,
+              "y": 510,
+              "name": "Small size 1",
+              "width": 135,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "WuE4S",
+                  "x": 59,
+                  "y": 20,
+                  "name": "B — Folded slip / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 2h12c8 0 14 6 14 14 0 8-6 14-14 14h-1v-7h1c4 0 7-3 7-7 0-4-3-7-7-7h-5v10h-7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "IkZ3B",
+                  "x": 59,
+                  "y": 20,
+                  "name": "B — Folded slip / 2",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M4 21h9v9z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "a9ApoD",
+          "x": 700,
+          "y": 0,
+          "name": "C — Twin tiles",
+          "width": 336,
+          "height": 600,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "dgP9r",
+              "x": 28,
+              "y": 24,
+              "name": "DINGO    /    C",
+              "width": 150,
+              "height": 22,
+              "fill": "#168443",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "700",
+              "textAlignVertical": "middle",
+              "content": "DINGO    /    C",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "MSP7v",
+              "x": 222,
+              "y": 24,
+              "name": "ID   a9ApoD",
+              "width": 110,
+              "height": 22,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "500",
+              "textAlignVertical": "middle",
+              "content": "ID   a9ApoD",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "d77taN",
+              "x": 28,
+              "y": 55,
+              "name": "Twin tiles",
+              "width": 300,
+              "height": 35,
+              "fill": "#1D2523",
+              "fontFamily": "DM Sans",
+              "fontSize": 25,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "Twin tiles",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "EtDeU",
+              "x": 28,
+              "y": 106,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "frame",
+              "id": "tpPk8",
+              "x": 104,
+              "y": 151,
+              "name": "App icon · 128",
+              "width": 128,
+              "height": 128,
+              "fill": "#168443",
+              "cornerRadius": 30,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "AXhdH",
+                  "x": 20,
+                  "y": 20,
+                  "name": "C — Twin tiles / 1",
+                  "width": 88,
+                  "height": 88,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 3h14c7 0 12 4 14 11h-9l-3-3h-8v4l-8 8z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "jPS9b",
+                  "x": 20,
+                  "y": 20,
+                  "name": "C — Twin tiles / 2",
+                  "width": 88,
+                  "height": 88,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M30 16c0 7-6 13-14 13h-14v-3l8-8v3h6c3 0 5-2 5-5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "cKMN4",
+              "x": 28,
+              "y": 311,
+              "name": "APP ICON     /     128 PX",
+              "width": 260,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "APP ICON     /     128 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "c6m2wC",
+              "x": 28,
+              "y": 344,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "text",
+              "id": "pffDG",
+              "x": 28,
+              "y": 362,
+              "name": "TOP BAR     /     24 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "TOP BAR     /     24 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "g6hWwI",
+              "x": 28,
+              "y": 395,
+              "name": "Top bar",
+              "width": 280,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "yuDK3",
+                  "x": 18,
+                  "y": 16,
+                  "name": "C — Twin tiles / 1",
+                  "width": 24,
+                  "height": 24,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 3h14c7 0 12 4 14 11h-9l-3-3h-8v4l-8 8z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "th8Zc",
+                  "x": 18,
+                  "y": 16,
+                  "name": "C — Twin tiles / 2",
+                  "width": 24,
+                  "height": 24,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M30 16c0 7-6 13-14 13h-14v-3l8-8v3h6c3 0 5-2 5-5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "H0Kxz",
+                  "x": 52,
+                  "y": 12,
+                  "name": "Dingo",
+                  "width": 170,
+                  "height": 31,
+                  "fill": "#1D2523",
+                  "fontFamily": "DM Sans",
+                  "fontSize": 21,
+                  "fontWeight": "600",
+                  "textAlignVertical": "middle",
+                  "content": "Dingo",
+                  "textGrowth": "fixed-width-height"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "nDa5X",
+              "x": 28,
+              "y": 477,
+              "name": "FAVICON     /     16 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "FAVICON     /     16 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "T1200s",
+              "x": 28,
+              "y": 510,
+              "name": "Small size 0",
+              "width": 135,
+              "height": 56,
+              "fill": "#168443",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "hrVK4",
+                  "x": 59,
+                  "y": 20,
+                  "name": "C — Twin tiles / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 3h14c7 0 12 4 14 11h-9l-3-3h-8v4l-8 8z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "d2YkFn",
+                  "x": 59,
+                  "y": 20,
+                  "name": "C — Twin tiles / 2",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M30 16c0 7-6 13-14 13h-14v-3l8-8v3h6c3 0 5-2 5-5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "o1qyi",
+              "x": 173,
+              "y": 510,
+              "name": "Small size 1",
+              "width": 135,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "o5Qe9",
+                  "x": 59,
+                  "y": 20,
+                  "name": "C — Twin tiles / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M2 3h14c7 0 12 4 14 11h-9l-3-3h-8v4l-8 8z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "mHxrQ",
+                  "x": 59,
+                  "y": 20,
+                  "name": "C — Twin tiles / 2",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M30 16c0 7-6 13-14 13h-14v-3l8-8v3h6c3 0 5-2 5-5z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "XsspQ",
+          "x": 1050,
+          "y": 0,
+          "name": "D — Precision ribbon",
+          "width": 336,
+          "height": 600,
+          "fill": "#FFFFFF",
+          "layout": "none",
+          "children": [
+            {
+              "type": "text",
+              "id": "x2oXw0",
+              "x": 28,
+              "y": 24,
+              "name": "DINGO    /    D",
+              "width": 150,
+              "height": 22,
+              "fill": "#168443",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "700",
+              "textAlignVertical": "middle",
+              "content": "DINGO    /    D",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "y0mRb",
+              "x": 222,
+              "y": 24,
+              "name": "ID   XsspQ",
+              "width": 110,
+              "height": 22,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 12,
+              "fontWeight": "500",
+              "textAlignVertical": "middle",
+              "content": "ID   XsspQ",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "text",
+              "id": "WlvU7",
+              "x": 28,
+              "y": 55,
+              "name": "Precision ribbon",
+              "width": 300,
+              "height": 35,
+              "fill": "#1D2523",
+              "fontFamily": "DM Sans",
+              "fontSize": 25,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "Precision ribbon",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "d4d7er",
+              "x": 28,
+              "y": 106,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "frame",
+              "id": "EJom9",
+              "x": 104,
+              "y": 151,
+              "name": "App icon · 128",
+              "width": 128,
+              "height": 128,
+              "fill": "#168443",
+              "cornerRadius": 30,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "f6kQR",
+                  "x": 20,
+                  "y": 20,
+                  "name": "D — Precision ribbon / 1",
+                  "width": 88,
+                  "height": 88,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M3 2h15l13 13-5 5-11-11h-5v14l-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "mLKnR",
+                  "x": 20,
+                  "y": 20,
+                  "name": "D — Precision ribbon / 2",
+                  "width": 88,
+                  "height": 88,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M6 30l7-7h2l5-5 5 5-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "qVCCW",
+              "x": 28,
+              "y": 311,
+              "name": "APP ICON     /     128 PX",
+              "width": 260,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "APP ICON     /     128 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "Ko0ij",
+              "x": 28,
+              "y": 344,
+              "name": "Rule",
+              "width": 280,
+              "height": 1,
+              "fill": "#DFE7E3",
+              "layout": "none"
+            },
+            {
+              "type": "text",
+              "id": "ALXML",
+              "x": 28,
+              "y": 362,
+              "name": "TOP BAR     /     24 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "TOP BAR     /     24 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "rKCiW",
+              "x": 28,
+              "y": 395,
+              "name": "Top bar",
+              "width": 280,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "g6hJir",
+                  "x": 18,
+                  "y": 16,
+                  "name": "D — Precision ribbon / 1",
+                  "width": 24,
+                  "height": 24,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M3 2h15l13 13-5 5-11-11h-5v14l-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "QWpan",
+                  "x": 18,
+                  "y": 16,
+                  "name": "D — Precision ribbon / 2",
+                  "width": 24,
+                  "height": 24,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M6 30l7-7h2l5-5 5 5-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "F7JqX",
+                  "x": 52,
+                  "y": 12,
+                  "name": "Dingo",
+                  "width": 170,
+                  "height": 31,
+                  "fill": "#1D2523",
+                  "fontFamily": "DM Sans",
+                  "fontSize": 21,
+                  "fontWeight": "600",
+                  "textAlignVertical": "middle",
+                  "content": "Dingo",
+                  "textGrowth": "fixed-width-height"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "kHozi",
+              "x": 28,
+              "y": 477,
+              "name": "FAVICON     /     16 PX",
+              "width": 280,
+              "height": 21,
+              "fill": "#536660",
+              "fontFamily": "DM Sans",
+              "fontSize": 11,
+              "fontWeight": "600",
+              "textAlignVertical": "middle",
+              "content": "FAVICON     /     16 PX",
+              "textGrowth": "fixed-width-height"
+            },
+            {
+              "type": "frame",
+              "id": "X54P0P",
+              "x": 28,
+              "y": 510,
+              "name": "Small size 0",
+              "width": 135,
+              "height": 56,
+              "fill": "#168443",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "uiuk9",
+                  "x": 59,
+                  "y": 20,
+                  "name": "D — Precision ribbon / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M3 2h15l13 13-5 5-11-11h-5v14l-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "PKOV9",
+                  "x": 59,
+                  "y": 20,
+                  "name": "D — Precision ribbon / 2",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#FFFFFF",
+                  "fillRule": "evenodd",
+                  "geometry": "M6 30l7-7h2l5-5 5 5-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "BBtSV",
+              "x": 173,
+              "y": 510,
+              "name": "Small size 1",
+              "width": 135,
+              "height": 56,
+              "fill": "#F5F5F7",
+              "cornerRadius": 6,
+              "layout": "none",
+              "children": [
+                {
+                  "type": "path",
+                  "id": "mjHWc",
+                  "x": 59,
+                  "y": 20,
+                  "name": "D — Precision ribbon / 1",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M3 2h15l13 13-5 5-11-11h-5v14l-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                },
+                {
+                  "type": "path",
+                  "id": "C76Zz",
+                  "x": 59,
+                  "y": 20,
+                  "name": "D — Precision ribbon / 2",
+                  "width": 16,
+                  "height": 16,
+                  "fill": "#1D2523",
+                  "fillRule": "evenodd",
+                  "geometry": "M6 30l7-7h2l5-5 5 5-7 7z",
+                  "viewBox": [
+                    0,
+                    0,
+                    32,
+                    32
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fileToken": "f0852f7d-7c92-4d65-b221-06cfa2acb6a7"
+}
