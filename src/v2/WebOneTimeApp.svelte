@@ -1,20 +1,7 @@
 <script lang="ts">
-  import {
-    Building2,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    Copy,
-    Download,
-    Eye,
-    Mail,
-    Plus,
-    Printer,
-    RotateCcw,
-    Trash2,
-    Upload,
-    X,
-  } from '@lucide/svelte';
+  import ActionIcon from './ActionIcon.svelte';
+  import SuiteIcon from './SuiteIcon.svelte';
+  import PeriodStepper from './suite/PeriodStepper.svelte';
   import { processLogoFile } from '@/data/logo';
   import {
     SUPPORTED_END,
@@ -29,8 +16,6 @@
   } from '@/domain/calendar';
   import { createPresetDeduction, createPresetEarning } from '@/domain/earnings';
   import { formatTTD, monthHeading } from '@/domain/money';
-  import { calculatePayroll } from '@/domain/payroll';
-  import { CONVENTION_VERSION, getRateTableForPeriod } from '@/domain/rates/schedules';
   import type { BrandAsset } from '@/domain/schemas';
   import { EMPTY_TD1, EMPTY_YTD } from '@/domain/types';
   import type {
@@ -40,7 +25,6 @@
     Earning,
     Employee,
     Period,
-    Policy,
     Ytd,
   } from '@/domain/types';
   import { computeYtdAtIssue } from '@/domain/ytd';
@@ -59,6 +43,20 @@
   import PayslipSheet from './PayslipSheet.svelte';
   import PreviewModal from './PreviewModal.svelte';
   import ToggleSwitch from './ToggleSwitch.svelte';
+  import { companyStore } from './suite/companyStore.svelte';
+  import { computeSuiteEmployeePayroll } from './suite/payrollCalc';
+  import { staffStore } from './suite/staffStore.svelte';
+  import type { SuiteCompanyForm, SuiteStaffRow } from './suite/types';
+
+  let {
+    externalCompany,
+    externalLogo,
+    embedded = false,
+  }: {
+    externalCompany?: SuiteCompanyForm;
+    externalLogo?: BrandAsset | null;
+    embedded?: boolean;
+  } = $props();
 
   const DEFAULT_COMPANY_NAME = 'Your Company';
   const desktopDownloadUrl = (import.meta.env.PUBLIC_DESKTOP_DOWNLOAD_URL ?? '').trim();
@@ -140,13 +138,19 @@
     return { year: SUPPORTED_END.year, month: SUPPORTED_END.month };
   }
 
-  let form = $state.raw<OneTimeForm>(emptyForm());
+  let localForm = $state.raw<OneTimeForm>(emptyForm());
   let company = $state.raw<CompanyForm>({ ...EMPTY_COMPANY });
   let logoAsset = $state.raw<BrandAsset | null>(null);
+  let effectiveCompany = $derived(
+    embedded ? (externalCompany ?? companyStore.company) : company,
+  );
+  let effectiveLogo = $derived(
+    embedded ? (externalLogo !== undefined ? externalLogo : companyStore.logoAsset) : logoAsset,
+  );
   let logoBusy = $state(false);
   let logoError = $state('');
   let dragOver = $state(false);
-  let period = $state.raw<Period>(currentMaxPeriod());
+  let localPeriod = $state.raw<Period>(currentMaxPeriod());
   let disclosureOpen = $state(false);
   let payDateIncomplete = $state(false);
   let dobIncomplete = $state(false);
@@ -164,22 +168,34 @@
   let fileInput: HTMLInputElement | undefined = $state();
   let emailWrap: HTMLDivElement | undefined = $state();
 
+  let activeRow = $derived(embedded ? staffStore.activeRow : null);
+  let form = $derived<OneTimeForm>(
+    activeRow
+      ? {
+          employeeName: activeRow.fullName,
+          payDate: activeRow.payDate ?? '',
+          dateOfBirth: activeRow.dateOfBirth ?? '',
+          startDate: activeRow.startDate ?? '',
+          endDate: activeRow.endDate ?? '',
+          grossSalaryCents: activeRow.grossSalaryCents,
+          includePaye: activeRow.includePaye,
+          additions: activeRow.additions,
+          deductions: activeRow.deductions,
+        }
+      : localForm,
+  );
+  let period = $derived<Period>(embedded ? staffStore.period : localPeriod);
+  let copySource = $derived(embedded ? staffStore.copySourcePeriod : null);
+
   const maxPeriod = currentMaxPeriod();
   let atMaxPeriod = $derived(comparePeriods(period, maxPeriod) >= 0);
   let prevTarget = $derived(nextPeriod(period, -1));
   let prevDisabled = $derived(!isSupportedPeriod(prevTarget));
-  let nextDisabled = $derived(atMaxPeriod || !isSupportedPeriod(nextPeriod(period, 1)));
-  let nextTitle = $derived(
-    atMaxPeriod
-      ? `You can prepare payslips through ${monthHeading(maxPeriod.year, maxPeriod.month)}`
-      : 'Next month',
+  let nextDisabled = $derived(
+    embedded
+      ? !isSupportedPeriod(nextPeriod(period, 1))
+      : atMaxPeriod || !isSupportedPeriod(nextPeriod(period, 1)),
   );
-  let prevTitle = $derived(
-    prevDisabled
-      ? `Payslips are supported from ${monthHeading(SUPPORTED_START.year, SUPPORTED_START.month)}`
-      : 'Previous month',
-  );
-
   let hasPayDate = $derived(form.payDate.trim() !== '');
   let hasDob = $derived(form.dateOfBirth.trim() !== '');
   let hasStartDate = $derived(form.startDate.trim() !== '');
@@ -215,87 +231,37 @@
   );
 
   let calcOutcome = $derived.by<CalcOutcome>(() => {
-    if (dateError) return { error: dateError, result: null, estimate: null, ytd: null };
-    try {
-      const rates = getRateTableForPeriod(period.year, period.month);
-      if (!rates) {
-        return { error: 'This pay period is unavailable.', result: null, estimate: null, ytd: null };
-      }
-      const policy: Policy = {
-        payeMethod: 'annualized',
-        belowFloorHS: 'ird',
-        conventionVersion: CONVENTION_VERSION,
-      };
-      const additions = form.additions.map((line) => ({
-        ...line,
-        label: line.label.trim() || 'Benefit',
-      }));
-      const deductions = form.deductions.map((line) => ({
-        ...line,
-        label: line.label.trim() || 'Deduction',
-      }));
-      const baseResult = calculatePayroll({
-        employee: {
-          ...(hasDob && !dobInvalid ? { dateOfBirth: form.dateOfBirth } : {}),
-          ...(hasStartDate && !startInvalid ? { startDate: form.startDate } : {}),
-          ...(hasEndDate && !endInvalid ? { endDate: form.endDate } : {}),
-          inReceiptOfRetirementBenefit: false,
-          hsExemptPensionOnly: false,
-          hsExemptNibttBenefit: false,
-        },
-        year: period.year,
-        month: period.month,
-        payDate: hasPayDate && !payDateInvalid ? form.payDate : periodEndDate(period.year, period.month),
-        baseSalaryCents: form.grossSalaryCents,
-        unpaidDays: 0,
-        additions,
-        deductions,
-        td1: { ...EMPTY_TD1 },
-        policy,
-        rates,
-        prior: EMPTY_YTD,
-        priorMonths: 0,
-        priorPoolPaidCents: 0,
-      });
-      const result: Calculation =
-        form.includePaye || baseResult.payeCents === 0
-          ? baseResult
-          : (() => {
-              const statutoryDeductionsCents =
-                baseResult.nisEmployeeCents + baseResult.healthSurchargeCents;
-              const totalDeductionsCents =
-                statutoryDeductionsCents +
-                baseResult.preTaxDeductionsCents +
-                baseResult.postTaxDeductionsCents;
-              return {
-                ...baseResult,
-                payeCents: 0,
-                paye: { ...baseResult.paye, payeForPeriodCents: 0 },
-                statutoryDeductionsCents,
-                totalDeductionsCents,
-                netPayCents: Math.round(baseResult.grossCashCents - totalDeductionsCents),
-              };
-            })();
-      const { ytd } = computeYtdAtIssue({
-        prior: EMPTY_YTD,
-        current: result,
-        expectedMissingMonths: [],
-      });
-      return { error: null, result, estimate: baseResult, ytd };
-    } catch (err) {
-      return {
-        error: err instanceof Error ? err.message : 'This payslip could not be calculated.',
-        result: null,
-        estimate: null,
-        ytd: null,
-      };
+    const rowForCalc: SuiteStaffRow = activeRow ?? {
+      id: 'one-time',
+      fullName: form.employeeName,
+      payDate: form.payDate,
+      dateOfBirth: form.dateOfBirth,
+      startDate: form.startDate,
+      endDate: form.endDate,
+      grossSalaryCents: form.grossSalaryCents,
+      additions: form.additions,
+      deductions: form.deductions,
+      includePaye: form.includePaye,
+    };
+    const outcome = computeSuiteEmployeePayroll(rowForCalc, period, {
+      payDateIncomplete,
+      dobIncomplete,
+    });
+    if (outcome.error || !outcome.result) {
+      return { error: outcome.error, result: null, estimate: null, ytd: null };
     }
+    const { ytd } = computeYtdAtIssue({
+      prior: EMPTY_YTD,
+      current: outcome.result,
+      expectedMissingMonths: [],
+    });
+    return { error: null, result: outcome.result, estimate: outcome.estimate, ytd };
   });
 
   let result = $derived(calcOutcome.result);
   let estimateResult = $derived(calcOutcome.estimate);
   let hasEstimatedPaye = $derived((estimateResult?.payeCents ?? 0) > 0);
-  let canCalculate = $derived(result !== null && calcOutcome.ytd !== null);
+  let canCalculate = $derived(result !== null && result.grossCashCents > 0 && calcOutcome.ytd !== null);
   let calcError = $derived(calcOutcome.error);
 
   let projection = $derived.by<PayslipProjection | null>(() => {
@@ -303,19 +269,21 @@
     const currentYtd = calcOutcome.ytd;
     if (!currentResult || !currentYtd) return null;
     const nowIso = new Date().toISOString();
-    const address = company.address.trim();
+    const address = effectiveCompany.address.trim();
     const companyProfile: CompanyProfile = {
       id: 'default',
-      legalName: company.legalName.trim() || DEFAULT_COMPANY_NAME,
-      ...(company.tradeName.trim() ? { tradeName: company.tradeName.trim() } : {}),
-      address,
-      ...(company.phone.trim() ? { phone: company.phone.trim() } : {}),
-      ...(company.email.trim() ? { email: company.email.trim() } : {}),
-      birFileNumber: company.birFileNumber.trim(),
-      ...(company.payeAccountNumber.trim()
-        ? { payeAccountNumber: company.payeAccountNumber.trim() }
+      legalName: effectiveCompany.legalName.trim() || DEFAULT_COMPANY_NAME,
+      ...(effectiveCompany.tradeName.trim()
+        ? { tradeName: effectiveCompany.tradeName.trim() }
         : {}),
-      nisEmployerRegistrationNumber: company.nisEmployerRegistrationNumber.trim(),
+      address,
+      ...(effectiveCompany.phone.trim() ? { phone: effectiveCompany.phone.trim() } : {}),
+      ...(effectiveCompany.email.trim() ? { email: effectiveCompany.email.trim() } : {}),
+      birFileNumber: effectiveCompany.birFileNumber.trim(),
+      ...(effectiveCompany.payeAccountNumber.trim()
+        ? { payeAccountNumber: effectiveCompany.payeAccountNumber.trim() }
+        : {}),
+      nisEmployerRegistrationNumber: effectiveCompany.nisEmployerRegistrationNumber.trim(),
       logoAssetId: null,
       printBusinessAddress: address.length > 0,
       updatedAt: nowIso,
@@ -349,7 +317,7 @@
       ytd: currentYtd,
       payDate: hasPayDate && !payDateInvalid ? form.payDate : '',
       paper: 'A4',
-      logoDataUrl: logoAsset?.dataUrl,
+      logoDataUrl: effectiveLogo?.dataUrl,
       issueRef: '',
       generatedAt: nowIso,
       preview: false,
@@ -358,12 +326,16 @@
   });
 
   let fullName = $derived(form.employeeName.trim() || 'New payslip');
-  let companyName = $derived(company.tradeName.trim() || company.legalName.trim() || 'Dingo');
+  let companyName = $derived(
+    effectiveCompany.tradeName.trim() || effectiveCompany.legalName.trim() || 'Dingo',
+  );
   let summaryCompanyLabel = $derived(
-    company.legalName.trim() || company.tradeName.trim() || 'Company details & logo',
+    effectiveCompany.legalName.trim() ||
+      effectiveCompany.tradeName.trim() ||
+      'Company details & logo',
   );
   let emailCompanyName = $derived(
-    company.legalName.trim() || company.tradeName.trim() || 'our company',
+    effectiveCompany.legalName.trim() || effectiveCompany.tradeName.trim() || 'our company',
   );
   let emailFirstName = $derived(form.employeeName.trim().split(/\s+/)[0] || 'there');
   let otherDeductions = $derived(
@@ -423,8 +395,8 @@
       form.includePaye ||
       form.additions.length > 0 ||
       form.deductions.length > 0 ||
-      logoAsset !== null ||
-      Object.values(company).some((value) => value.trim() !== ''),
+      (!embedded &&
+        (logoAsset !== null || Object.values(company).some((value) => value.trim() !== ''))),
   );
 
   function markDirty() {
@@ -439,24 +411,47 @@
   }
 
   function updateForm(patch: Partial<OneTimeForm>) {
-    form = { ...form, ...patch };
+    if (embedded && activeRow) {
+      const rowPatch: Partial<SuiteStaffRow> = {};
+      if (patch.employeeName !== undefined) rowPatch.fullName = patch.employeeName;
+      if (patch.payDate !== undefined) rowPatch.payDate = patch.payDate;
+      if (patch.dateOfBirth !== undefined) rowPatch.dateOfBirth = patch.dateOfBirth;
+      if (patch.startDate !== undefined) rowPatch.startDate = patch.startDate;
+      if (patch.endDate !== undefined) rowPatch.endDate = patch.endDate;
+      if (patch.grossSalaryCents !== undefined) rowPatch.grossSalaryCents = patch.grossSalaryCents;
+      if (patch.includePaye !== undefined) {
+        rowPatch.includePaye = patch.includePaye;
+        rowPatch.payeTouched = true;
+      }
+      if (patch.additions !== undefined) rowPatch.additions = patch.additions;
+      if (patch.deductions !== undefined) rowPatch.deductions = patch.deductions;
+      staffStore.updateRow(activeRow.id, rowPatch);
+      markDirty();
+      return;
+    }
+    localForm = { ...localForm, ...patch };
     markDirty();
   }
 
   function updateCompany(patch: Partial<CompanyForm>) {
     company = { ...company, ...patch };
-    markDirty();
+    if (!embedded) markDirty();
   }
 
   function applyPeriod(next: Period) {
-    period = next;
+    if (embedded) {
+      staffStore.setPeriod(next);
+      markDirty();
+      return;
+    }
+    localPeriod = next;
     const minDate = periodStartDate(next.year, next.month);
     const maxDate = periodEndDate(next.year, next.month);
     const outOfRange =
-      (form.startDate !== '' && (form.startDate < minDate || form.startDate > maxDate)) ||
-      (form.endDate !== '' && (form.endDate < minDate || form.endDate > maxDate));
+      (localForm.startDate !== '' && (localForm.startDate < minDate || localForm.startDate > maxDate)) ||
+      (localForm.endDate !== '' && (localForm.endDate < minDate || localForm.endDate > maxDate));
     if (outOfRange) {
-      form = { ...form, startDate: '', endDate: '' };
+      localForm = { ...localForm, startDate: '', endDate: '' };
     }
     markDirty();
   }
@@ -472,48 +467,44 @@
   }
 
   function goThisMonth() {
+    if (embedded) {
+      applyPeriod(maxPeriod);
+      return;
+    }
     if (atMaxPeriod) return;
     applyPeriod(maxPeriod);
   }
 
   function handleAddBenefit() {
     const line = createPresetEarning('bonus', 0);
-    form = { ...form, additions: [...form.additions, line] };
-    markDirty();
+    updateForm({ additions: [...form.additions, line] });
   }
 
   function updateBenefit(id: string, patch: Partial<Earning>) {
-    form = {
-      ...form,
+    updateForm({
       additions: form.additions.map((line) => (line.id === id ? { ...line, ...patch } : line)),
-    };
-    markDirty();
+    });
   }
 
   function removeBenefit(id: string) {
-    form = { ...form, additions: form.additions.filter((line) => line.id !== id) };
-    markDirty();
+    updateForm({ additions: form.additions.filter((line) => line.id !== id) });
   }
 
   function handleAddDeduction() {
     const line: Deduction = { ...createPresetDeduction('credit-union', 0), authorized: true };
-    form = { ...form, deductions: [...form.deductions, line] };
-    markDirty();
+    updateForm({ deductions: [...form.deductions, line] });
   }
 
   function updateDeduction(id: string, patch: Partial<Deduction>) {
-    form = {
-      ...form,
+    updateForm({
       deductions: form.deductions.map((line) =>
         line.id === id ? { ...line, ...patch } : line,
       ),
-    };
-    markDirty();
+    });
   }
 
   function removeDeduction(id: string) {
-    form = { ...form, deductions: form.deductions.filter((line) => line.id !== id) };
-    markDirty();
+    updateForm({ deductions: form.deductions.filter((line) => line.id !== id) });
   }
 
   async function handleLogoFile(file: File) {
@@ -526,7 +517,7 @@
         return;
       }
       logoAsset = processed.asset;
-      markDirty();
+      if (!embedded) markDirty();
     } catch (err) {
       logoError = err instanceof Error ? err.message : 'Could not process logo.';
     } finally {
@@ -538,7 +529,7 @@
     if (!logoAsset) return;
     logoAsset = null;
     logoError = '';
-    markDirty();
+    if (!embedded) markDirty();
   }
 
   function handlePreview() {
@@ -593,14 +584,18 @@
 
   function resetAll() {
     revision += 1;
-    form = emptyForm();
-    company = { ...EMPTY_COMPANY };
-    logoAsset = null;
-    logoError = '';
-    logoBusy = false;
-    dragOver = false;
-    period = currentMaxPeriod();
-    disclosureOpen = false;
+    if (embedded && activeRow) {
+      staffStore.resetRow(activeRow.id);
+    } else {
+      localForm = emptyForm();
+      company = { ...EMPTY_COMPANY };
+      logoAsset = null;
+      logoError = '';
+      logoBusy = false;
+      dragOver = false;
+      localPeriod = currentMaxPeriod();
+      disclosureOpen = false;
+    }
     payDateIncomplete = false;
     dobIncomplete = false;
     emailOpen = false;
@@ -613,6 +608,22 @@
     dirtySinceDownload = false;
     toast = null;
   }
+
+  let lastActiveRowId = $state<string | null>(null);
+  $effect(() => {
+    if (!embedded) return;
+    const currentId = staffStore.activeRowId;
+    if (lastActiveRowId !== null && lastActiveRowId !== currentId) {
+      payDateIncomplete = false;
+      dobIncomplete = false;
+      emailOpen = false;
+      previewProjection = null;
+      exportError = '';
+      lastSavedFileName = '';
+      dirtySinceDownload = false;
+    }
+    lastActiveRowId = currentId;
+  });
 
   function handleResetClick() {
     if (isPopulated) resetConfirmOpen = true;
@@ -648,7 +659,7 @@
   });
 
   $effect(() => {
-    if (!dirtySinceDownload) return;
+    if (embedded || !dirtySinceDownload) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = '';
@@ -658,9 +669,10 @@
   });
 </script>
 
-<div class="web-page">
+<div class={embedded ? 'suite-page web-embedded' : 'web-page'}>
   <div class="web-screen">
-    <header class="web-topbar">
+    {#if !embedded}
+      <header class="web-topbar">
       <div class="web-topbar-left">
         <LogoPreview dataUrl={logoAsset?.dataUrl} size={28} />
         <span class="web-brand-name">{companyName}</span>
@@ -678,9 +690,11 @@
           </a>
         </div>
       {/if}
-    </header>
+      </header>
+    {/if}
 
-    <main class="web-inner">
+    <svelte:element this={embedded ? 'div' : 'main'} class={['web-inner', embedded && 'suite-page']}>
+      {#if !embedded}
       <section class="web-disclosure" aria-label="Company details and logo">
         <button
           type="button"
@@ -693,16 +707,11 @@
             {#if logoAsset}
               <img src={logoAsset.dataUrl} alt="" />
             {:else}
-              <Building2 size={18} strokeWidth={1.8} aria-hidden="true" />
+              <SuiteIcon name="company" size={16} />
             {/if}
             <span>{summaryCompanyLabel}</span>
           </span>
-          <ChevronDown
-            size={18}
-            strokeWidth={1.9}
-            aria-hidden="true"
-            class={`web-chevron ${disclosureOpen ? 'is-open' : ''}`}
-          />
+          <ActionIcon name="chevron-down" class={`web-chevron ${disclosureOpen ? 'is-open' : ''}`} />
         </button>
 
         {#if disclosureOpen}
@@ -839,7 +848,7 @@
                     </span>
                   {:else}
                     <span class="logo-drop-placeholder">
-                      <Upload size={18} strokeWidth={1.8} aria-hidden="true" />
+                      <ActionIcon name="upload" />
                       <span>{logoBusy ? 'Processing…' : 'Drop logo here or click to upload'}</span>
                     </span>
                   {/if}
@@ -875,9 +884,62 @@
           </div>
         {/if}
       </section>
+      {/if}
 
       <div class="ledger-inner web-ledger">
         <div class="ledger-pad">
+          {#snippet payPeriod()}
+            <PeriodStepper
+              label={monthHeading(period.year, period.month)}
+              {prevDisabled}
+              {nextDisabled}
+              onStep={(direction) => direction < 0 ? goPrev() : goNext()}
+              onCurrent={atMaxPeriod ? undefined : goThisMonth}
+            />
+          {/snippet}
+          {#if embedded}
+            <header class="suite-head">
+              <h1>Payslips</h1>
+              {@render payPeriod()}
+            </header>
+            {#if staffStore.rows.length > 1}
+              <div class="suite-staff-strip" role="tablist" aria-label="Employees for this month">
+                {#each staffStore.rows as row, index (row.id)}
+                  <div
+                    class={[
+                      'suite-staff-chip',
+                      row.id === staffStore.activeRowId && 'is-active',
+                    ]}
+                  >
+                    <button
+                      type="button"
+                      class="suite-staff-chip-select"
+                      role="tab"
+                      aria-selected={row.id === staffStore.activeRowId}
+                      onclick={() => staffStore.selectRow(row.id)}
+                    >
+                      {row.fullName.trim() || `Employee ${index + 1}`}
+                    </button>
+                    <button
+                      type="button"
+                      class="suite-staff-chip-remove"
+                      aria-label={`Remove ${row.fullName.trim() || `Employee ${index + 1}`}`}
+                      onclick={() => staffStore.removeRow(row.id)}
+                    >
+                      <ActionIcon name="close" size={12} />
+                    </button>
+                  </div>
+                {/each}
+                <button
+                  type="button"
+                  class="suite-link-btn suite-staff-strip-add"
+                  onclick={() => staffStore.addRow()}
+                >
+                  + Add employee
+                </button>
+              </div>
+            {/if}
+          {:else}
           <header class="ledger-head">
             <div class="ledger-head-left">
               <h1 class="employee-title">{fullName}</h1>
@@ -899,10 +961,34 @@
           </header>
 
           <div class="top-rule"></div>
+          {/if}
 
           <div class="form-grid web-form-grid">
-            <div class="form-field">
-              <label class="field-label" for="web-employee-name">Employee name</label>
+            <div class={['form-field', embedded && 'span-2']}>
+              {#if embedded && staffStore.rows.length === 1}
+                <div class="suite-label-row">
+                  <label class="field-label" for="web-employee-name">Employee name</label>
+                  {#if copySource}
+                    <button
+                      type="button"
+                      class="suite-link-btn"
+                      onclick={() => staffStore.copyFromPeriod(copySource)}
+                    >
+                      Copy staff from {monthHeading(copySource.year, copySource.month)}
+                    </button>
+                  {:else if isPopulated}
+                    <button
+                      type="button"
+                      class="suite-link-btn"
+                      onclick={() => staffStore.addRow()}
+                    >
+                      + Add employee
+                    </button>
+                  {/if}
+                </div>
+              {:else}
+                <label class="field-label" for="web-employee-name">Employee name</label>
+              {/if}
               <input
                 id="web-employee-name"
                 class="text-input"
@@ -914,43 +1000,12 @@
               />
             </div>
 
-            <div class="form-field">
-              <span class="field-label" id="web-pay-period-label">Pay period</span>
-              <div
-                class="web-period-control"
-                role="group"
-                aria-labelledby="web-pay-period-label"
-              >
-                <button
-                  type="button"
-                  class="web-period-btn"
-                  onclick={goPrev}
-                  disabled={prevDisabled}
-                  aria-label="Previous month"
-                  title={prevTitle}
-                >
-                  <ChevronLeft size={18} strokeWidth={1.9} aria-hidden="true" />
-                </button>
-                <span class="web-period-value" aria-live="polite">
-                  {monthHeading(period.year, period.month)}
-                </span>
-                <button
-                  type="button"
-                  class="web-period-btn"
-                  onclick={goNext}
-                  disabled={nextDisabled}
-                  aria-label="Next month"
-                  title={nextTitle}
-                >
-                  <ChevronRight size={18} strokeWidth={1.9} aria-hidden="true" />
-                </button>
-                {#if !atMaxPeriod}
-                  <button type="button" class="web-this-month" onclick={goThisMonth}>
-                    This month
-                  </button>
-                {/if}
+            {#if !embedded}
+              <div class="form-field">
+                <span class="field-label">Pay period</span>
+                {@render payPeriod()}
               </div>
-            </div>
+            {/if}
 
             <div class="web-form-row-3 span-2">
               <div class="form-field">
@@ -1004,10 +1059,10 @@
           </div>
 
           <div class="hairline"></div>
-
           <div class="gross-row">
-            <span class="gross-label">Gross salary</span>
+            <label class="gross-label" for="web-gross">Gross salary</label>
             <CurrencyInput
+              id="web-gross"
               valueCents={form.grossSalaryCents}
               onChange={(cents) => {
                 if (cents !== form.grossSalaryCents) updateForm({ grossSalaryCents: cents });
@@ -1023,7 +1078,7 @@
             <div class="section-head">
               <span class="section-label">BENEFITS / ALLOWANCES</span>
               <button type="button" class="add-link" onclick={handleAddBenefit}>
-                <Plus size={14} strokeWidth={2} aria-hidden="true" />
+                <ActionIcon name="plus" />
                 <span>Add benefit</span>
               </button>
             </div>
@@ -1073,7 +1128,7 @@
                   aria-label={`Remove ${line.label || 'benefit'}`}
                   onclick={() => removeBenefit(line.id)}
                 >
-                  <Trash2 size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <ActionIcon name="trash" />
                 </button>
               </div>
             {/each}
@@ -1083,7 +1138,7 @@
             <div class="section-head">
               <span class="section-label">OTHER DEDUCTIONS</span>
               <button type="button" class="add-link" onclick={handleAddDeduction}>
-                <Plus size={14} strokeWidth={2} aria-hidden="true" />
+                <ActionIcon name="plus" />
                 <span>Add deduction</span>
               </button>
             </div>
@@ -1116,77 +1171,127 @@
                   aria-label={`Remove ${line.label || 'deduction'}`}
                   onclick={() => removeDeduction(line.id)}
                 >
-                  <Trash2 size={15} strokeWidth={1.8} aria-hidden="true" />
+                  <ActionIcon name="trash" />
                 </button>
               </div>
             {/each}
           </section>
         </div>
 
-        <section class="summary-panel" aria-label="Payslip summary">
-          <p class="section-label summary-label">SUMMARY</p>
-          {#if result}
-            <div class="summary-row">
-              <span class="summary-row-label is-strong">Gross Pay</span>
-              <span class="summary-row-value num">{formatTTD(result.grossCashCents)}</span>
-            </div>
-            {#if result.nisEmployeeCents !== 0}
-              <div class="summary-row">
-                <span class="summary-row-label">NIS</span>
-                <span class="summary-row-value num">−{formatTTD(result.nisEmployeeCents)}</span>
-              </div>
-            {/if}
-            {#if result.healthSurchargeCents !== 0}
-              <div class="summary-row">
-                <span class="summary-row-label">Health Surcharge</span>
-                <span class="summary-row-value num">
-                  −{formatTTD(result.healthSurchargeCents)}
-                </span>
-              </div>
-            {/if}
-            {#if hasEstimatedPaye}
-              <div class="summary-row summary-paye-row">
-                <span class="summary-row-label summary-paye-toggle">
-                  <span>{form.includePaye ? 'PAYE' : 'Include PAYE'}</span>
-                  <ToggleSwitch
-                    checked={form.includePaye}
-                    label="Include PAYE"
-                    onChange={(on) => updateForm({ includePaye: on })}
-                  />
-                </span>
-                {#if form.includePaye && result.payeCents !== 0}
-                  <span class="summary-row-value num">−{formatTTD(result.payeCents)}</span>
+        {#if result && result.grossCashCents > 0}
+          <section class={embedded ? 'suite-summary-band' : 'summary-panel'} aria-label="Payslip summary">
+            {#if embedded}
+              <div class="suite-band-lines">
+                <div class="suite-band-line">
+                  <span style="color: var(--ink); font-weight: 600;">Gross Pay</span>
+                  <span>{formatTTD(result.grossCashCents)}</span>
+                </div>
+                {#if result.nisEmployeeCents !== 0}
+                  <div class="suite-band-line">
+                    <span>NIS</span>
+                    <span>−{formatTTD(result.nisEmployeeCents)}</span>
+                  </div>
+                {/if}
+                {#if result.healthSurchargeCents !== 0}
+                  <div class="suite-band-line">
+                    <span>Health Surcharge</span>
+                    <span>−{formatTTD(result.healthSurchargeCents)}</span>
+                  </div>
+                {/if}
+                {#if hasEstimatedPaye}
+                  <div class="suite-band-line">
+                    <span class="summary-paye-toggle">
+                      <span>{form.includePaye ? 'PAYE' : 'Include PAYE'}</span>
+                      <ToggleSwitch
+                        checked={form.includePaye}
+                        label="Include PAYE"
+                        onChange={(on) => updateForm({ includePaye: on })}
+                      />
+                    </span>
+                    {#if form.includePaye && result.payeCents !== 0}
+                      <span>−{formatTTD(result.payeCents)}</span>
+                    {/if}
+                  </div>
+                {/if}
+                {#if otherDeductions !== 0}
+                  <div class="suite-band-line">
+                    <span>Other Deductions</span>
+                    <span>−{formatTTD(otherDeductions)}</span>
+                  </div>
                 {/if}
               </div>
-            {/if}
-            {#if otherDeductions !== 0}
-              <div class="summary-row">
-                <span class="summary-row-label">Other Deductions</span>
-                <span class="summary-row-value num">−{formatTTD(otherDeductions)}</span>
+              <div class="suite-band-total">
+                <span class="suite-band-total-label">Net Pay</span>
+                <span class="suite-band-total-value">{formatTTD(result.netPayCents)}</span>
               </div>
+              {#if result.nisEmployerCents !== 0}
+                <p class="suite-band-note">
+                  <span>NIS employer contribution</span>
+                  <span>{formatTTD(result.nisEmployerCents)}</span>
+                </p>
+              {/if}
+            {:else}
+              <p class="section-label summary-label">SUMMARY</p>
+              <div class="summary-row">
+                <span class="summary-row-label is-strong">Gross Pay</span>
+                <span class="summary-row-value num">{formatTTD(result.grossCashCents)}</span>
+              </div>
+              {#if result.nisEmployeeCents !== 0}
+                <div class="summary-row">
+                  <span class="summary-row-label">NIS</span>
+                  <span class="summary-row-value num">−{formatTTD(result.nisEmployeeCents)}</span>
+                </div>
+              {/if}
+              {#if result.healthSurchargeCents !== 0}
+                <div class="summary-row">
+                  <span class="summary-row-label">Health Surcharge</span>
+                  <span class="summary-row-value num">
+                    −{formatTTD(result.healthSurchargeCents)}
+                  </span>
+                </div>
+              {/if}
+              {#if hasEstimatedPaye}
+                <div class="summary-row summary-paye-row">
+                  <span class="summary-row-label summary-paye-toggle">
+                    <span>{form.includePaye ? 'PAYE' : 'Include PAYE'}</span>
+                    <ToggleSwitch
+                      checked={form.includePaye}
+                      label="Include PAYE"
+                      onChange={(on) => updateForm({ includePaye: on })}
+                    />
+                  </span>
+                  {#if form.includePaye && result.payeCents !== 0}
+                    <span class="summary-row-value num">−{formatTTD(result.payeCents)}</span>
+                  {/if}
+                </div>
+              {/if}
+              {#if otherDeductions !== 0}
+                <div class="summary-row">
+                  <span class="summary-row-label">Other Deductions</span>
+                  <span class="summary-row-value num">−{formatTTD(otherDeductions)}</span>
+                </div>
+              {/if}
+              <div class="summary-hairline"></div>
+              <div class="summary-net">
+                <span>Net Pay</span>
+                <span class="summary-net-value num">{formatTTD(result.netPayCents)}</span>
+              </div>
+              {#if result.nisEmployerCents !== 0}
+                <p class="summary-employer">
+                  NIS employer contribution: {formatTTD(result.nisEmployerCents)}
+                </p>
+              {/if}
             {/if}
-            <div class="summary-hairline"></div>
-            <div class="summary-net">
-              <span>Net Pay</span>
-              <span class="summary-net-value num">{formatTTD(result.netPayCents)}</span>
-            </div>
-            {#if result.nisEmployerCents !== 0}
-              <p class="summary-employer">
-                NIS employer contribution: {formatTTD(result.nisEmployerCents)}
-              </p>
-            {/if}
-          {:else}
-            <p class="web-missing-copy" role="alert">
-              {calcError ?? 'This payslip could not be calculated.'}
-            </p>
-          {/if}
-        </section>
+          </section>
+        {:else if calcError}
+          <p class="web-missing-copy" role="alert">{calcError}</p>
+        {/if}
 
-        {#if estimateResult}
+        {#if estimateResult && estimateResult.grossCashCents > 0}
           <CalculationDetails result={estimateResult} estimated payeExcluded={!form.includePaye} />
         {/if}
 
-        <div class="ledger-actions-pad">
+        <div class={embedded ? undefined : 'ledger-actions-pad'}>
           {#if negativeNet}
             <p class="ledger-error" role="alert">
               Deductions are higher than gross pay.
@@ -1198,90 +1303,86 @@
           {#if lastSavedFileName && !dirtySinceDownload}
             <p class="web-saved-status" role="status">Saved {lastSavedFileName}</p>
           {/if}
-          <div class="ledger-actions">
-            <div class="actions-left">
+          <div class={embedded ? 'suite-actions' : 'ledger-actions'}>
+            <button
+              type="button"
+              class={[embedded ? 'suite-btn-secondary suite-action-lead' : 'ghost-action', 'web-reset-btn']}
+              onclick={handleResetClick}
+            >
+              <ActionIcon name="reset" />
+              <span>Reset</span>
+            </button>
+            <button
+              type="button"
+              class={embedded ? 'suite-btn-secondary' : 'ghost-action'}
+              onclick={handlePreview}
+              disabled={!canCalculate || negativeNet}
+              title={actionsTitle}
+            >
+              <ActionIcon name="preview" />
+              <span>Preview</span>
+            </button>
+            <button
+              type="button"
+              class={embedded ? 'suite-btn-secondary' : 'ghost-action'}
+              onclick={() => { void handlePrint(); }}
+              disabled={!canCalculate || negativeNet || printing}
+              title={actionsTitle}
+            >
+              <ActionIcon name="print" />
+              <span>{printing ? 'Preparing…' : 'Print'}</span>
+            </button>
+            <div class="email-wrap" bind:this={emailWrap}>
               <button
                 type="button"
-                class="ghost-action"
-                onclick={handlePreview}
+                class={embedded ? 'suite-btn-secondary' : 'ghost-action'}
+                aria-expanded={emailOpen}
+                onclick={() => (emailOpen = !emailOpen)}
                 disabled={!canCalculate || negativeNet}
                 title={actionsTitle}
               >
-                <Eye size={16} strokeWidth={1.8} aria-hidden="true" />
-                <span>Preview</span>
+                <ActionIcon name="mail" />
+                <span>Email summary</span>
               </button>
-              <button
-                type="button"
-                class="ghost-action"
-                onclick={() => { void handlePrint(); }}
-                disabled={!canCalculate || negativeNet || printing}
-                title={actionsTitle}
-              >
-                <Printer size={16} strokeWidth={1.8} aria-hidden="true" />
-                <span>{printing ? 'Preparing…' : 'Print'}</span>
-              </button>
-              <div class="email-wrap" bind:this={emailWrap}>
-                <button
-                  type="button"
-                  class="ghost-action"
-                  aria-expanded={emailOpen}
-                  onclick={() => (emailOpen = !emailOpen)}
-                  disabled={!canCalculate || negativeNet}
-                  title={actionsTitle}
+              {#if emailOpen && canCalculate && !negativeNet}
+                <div
+                  class="email-popover web-email-popover"
+                  role="dialog"
+                  aria-label="Email payslip summary"
                 >
-                  <Mail size={16} strokeWidth={1.8} aria-hidden="true" />
-                  <span>Email summary</span>
-                </button>
-                {#if emailOpen && canCalculate && !negativeNet}
-                  <div
-                    class="email-popover web-email-popover"
-                    role="dialog"
-                    aria-label="Email payslip summary"
-                  >
-                    <p class="popover-title">Email summary</p>
-                    <p class="popover-copy">Download the PDF first to attach it to your email.</p>
-                    <div class="popover-actions">
-                      <button
-                        type="button"
-                        class="popover-btn"
-                        onclick={() => { void handleCopySummary(); }}
-                      >
-                        <Copy size={14} aria-hidden="true" />
-                        <span>Copy summary</span>
-                      </button>
-                      <a class="popover-btn" href={mailtoHref} onclick={() => (emailOpen = false)}>
-                        <Mail size={14} aria-hidden="true" />
-                        <span>Open email</span>
-                      </a>
-                    </div>
+                  <p class="popover-title">Email summary</p>
+                  <p class="popover-copy">Download the PDF first to attach it to your email.</p>
+                  <div class="popover-actions">
+                    <button
+                      type="button"
+                      class="popover-btn"
+                      onclick={() => { void handleCopySummary(); }}
+                    >
+                      <ActionIcon name="copy" />
+                      <span>Copy summary</span>
+                    </button>
+                    <a class="popover-btn" href={mailtoHref} onclick={() => (emailOpen = false)}>
+                      <ActionIcon name="mail" />
+                      <span>Open email</span>
+                    </a>
                   </div>
-                {/if}
-              </div>
-              <button
-                type="button"
-                class="ghost-action web-reset-btn"
-                onclick={handleResetClick}
-              >
-                <RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" />
-                <span>Reset</span>
-              </button>
+                </div>
+              {/if}
             </div>
-            <div class="actions-right">
-              <button
-                type="button"
-                class="btn-primary"
-                onclick={() => { void handleExport(); }}
-                disabled={!canCalculate || exporting || negativeNet}
-                title={exportTitle}
-              >
-                <Download size={16} strokeWidth={1.9} aria-hidden="true" />
-                <span>{exporting ? 'Exporting…' : 'Export PDF'}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              class={embedded ? 'suite-btn-primary' : 'btn-primary'}
+              onclick={() => { void handleExport(); }}
+              disabled={!canCalculate || exporting || negativeNet}
+              title={exportTitle}
+            >
+              <ActionIcon name="download" />
+              <span>{exporting ? 'Exporting…' : 'Download PDF'}</span>
+            </button>
           </div>
         </div>
       </div>
-    </main>
+    </svelte:element>
   </div>
 
   {#if toast}
@@ -1293,7 +1394,7 @@
     >
       <span>{toast.text}</span>
       <button type="button" class="toast-close" onclick={() => (toast = null)} aria-label="Dismiss">
-        <X size={14} />
+        <ActionIcon name="close" />
       </button>
     </div>
   {/if}
@@ -1305,8 +1406,13 @@
   {#if resetConfirmOpen}
     <Modal title="Reset this payslip?" onClose={() => (resetConfirmOpen = false)} width={480}>
       <p class="modal-copy">
-        This clears the company details, logo, employee details, benefits, deductions and pay
-        period. Downloaded PDFs stay on your device.
+        {#if embedded}
+          This clears this employee's details, benefits, and deductions. Other employees and
+          downloaded PDFs stay intact.
+        {:else}
+          This clears the company details, logo, employee details, benefits, deductions and pay
+          period. Downloaded PDFs stay on your device.
+        {/if}
       </p>
       {#snippet footer()}
         <button
@@ -1321,9 +1427,11 @@
     </Modal>
   {/if}
 
-  <div id="print-root">
-    {#if projection}
-      <PayslipSheet projection={projection} />
-    {/if}
-  </div>
+  {#if !embedded}
+    <div id="print-root">
+      {#if projection}
+        <PayslipSheet projection={projection} />
+      {/if}
+    </div>
+  {/if}
 </div>

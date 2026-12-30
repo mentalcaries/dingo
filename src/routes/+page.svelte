@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, type Component } from 'svelte';
-  import WebOneTimeApp from '../v2/WebOneTimeApp.svelte';
+  import SuiteApp from '../v2/suite/SuiteApp.svelte';
   import { isDesktop } from '../platform/runtime';
 
   function detectDesktop(): boolean {
@@ -28,5 +28,5 @@
     </div>
   {/if}
 {:else}
-  <WebOneTimeApp />
+  <SuiteApp />
 {/if}
