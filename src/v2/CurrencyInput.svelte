@@ -4,12 +4,14 @@
   import { parseCurrencyCents, sanitizeCurrencyText } from './currency';
 
   let {
+    id,
     valueCents,
     onChange,
     readOnly = false,
     ariaLabel,
     size = 'row',
   }: {
+    id?: string;
     valueCents: number;
     onChange?: (cents: number) => void;
     readOnly?: boolean;
@@ -34,7 +36,8 @@
   <label class={`currency-field size-${size} is-editable`}>
     <span class="currency-prefix">TT$</span>
     <input
-      class="currency-input text-input"
+      {id}
+      class={['currency-input text-input', valueCents === 0 && !focused && 'is-empty']}
       aria-label={ariaLabel}
       inputmode="decimal"
       autocomplete="off"
@@ -64,7 +67,7 @@
     flex: 1;
     height: auto;
     min-width: 6ch;
-    max-width: 15ch;
+    max-width: none;
     padding: 0;
     border: none;
     border-radius: 0;
@@ -80,5 +83,10 @@
   .currency-field .currency-input.text-input:focus {
     border: none;
     box-shadow: none;
+  }
+
+  .currency-field .currency-input.is-empty {
+    color: #8b9692;
+    font-weight: 400;
   }
 </style>

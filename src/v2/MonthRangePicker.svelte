@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Calendar, X } from '@lucide/svelte';
+  import ActionIcon from './ActionIcon.svelte';
   import { monthHeading } from '@/domain/money';
   import { buildMonthCalendarCells, formatMonthRangeLabel } from './dates';
 
@@ -132,7 +132,7 @@
     aria-expanded={open}
     onclick={toggleOpen}
   >
-    <Calendar size={15} strokeWidth={1.8} class="range-icon" aria-hidden="true" />
+    <ActionIcon name="calendar" class="range-icon" />
     <span class="range-label">{label || 'Full month'}</span>
   </button>
 
@@ -143,7 +143,7 @@
       aria-label="Reset to full month"
       onclick={handleClear}
     >
-      <X size={14} strokeWidth={2} aria-hidden="true" />
+      <ActionIcon name="close" />
     </button>
   {/if}
 

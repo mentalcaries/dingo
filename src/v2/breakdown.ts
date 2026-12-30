@@ -1,4 +1,4 @@
-import { formatAmountWithCommas, monthHeading } from '@/domain/money';
+import { formatAmountWithCommas } from '@/domain/money';
 import type { Calculation } from '@/domain/types';
 
 export interface BreakdownLine {
@@ -43,7 +43,7 @@ export function buildCalculationBreakdown(
   if (fullMonth) {
     if (result.countedMondays.length > 0) {
       meta.push({
-        label: `Mondays in ${monthHeading(result.year, result.month)}`,
+        label: 'Contribution weeks',
         value: String(result.countedMondays.length),
       });
     }
@@ -209,11 +209,7 @@ export function buildCalculationBreakdown(
       });
     }
 
-    const payeHeading = opts?.estimated
-      ? opts.payeExcluded
-        ? 'PAYE · ESTIMATED (NOT DEDUCTED)'
-        : 'PAYE · ESTIMATED'
-      : 'PAYE';
+    const payeHeading = opts?.estimated && opts.payeExcluded ? 'PAYE (not deducted)' : 'PAYE';
     sections.push({ heading: payeHeading, lines });
   }
 

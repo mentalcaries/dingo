@@ -598,19 +598,21 @@ describe('Calculation breakdown', () => {
     expect(zeroValueLines(breakdown!)).toEqual([]);
   });
 
-  it('renders Mondays, NIS, health surcharge and estimated PAYE for $12,000', () => {
+  it('renders contribution weeks, NIS, health surcharge and PAYE for $12,000', () => {
     const result = calcFor({ baseSalaryCents: 1_200_000 });
     const breakdown = buildCalculationBreakdown(result, { estimated: true });
     expect(breakdown).not.toBeNull();
     expect(breakdown!.meta).toContainEqual({
-      label: 'Mondays in January 2026',
+      label: 'Contribution weeks',
       value: String(result.countedMondays.length),
     });
+    expect(breakdown!.meta.some((line) => /Mondays in/.test(line.label))).toBe(false);
     const headings = breakdown!.sections.map((section) => section.heading);
     expect(headings).toContain('NIS · CLASS XIV');
     expect(headings).toContain('HEALTH SURCHARGE');
-    expect(headings).toContain('PAYE · ESTIMATED');
-    const paye = breakdown!.sections.find((section) => section.heading === 'PAYE · ESTIMATED')!;
+    expect(headings).toContain('PAYE');
+    expect(headings.some((heading) => /ESTIMATED/i.test(heading))).toBe(false);
+    const paye = breakdown!.sections.find((section) => section.heading === 'PAYE')!;
     expect(paye.lines.at(-1)).toEqual({
       label: `${formatAmountWithCommas(result.paye.payeAnnualCents)} ÷ 12`,
       value: formatAmountWithCommas(result.payeCents),
@@ -698,8 +700,9 @@ describe('Calculation breakdown', () => {
     const calc12k = calcFor({ baseSalaryCents: 1_200_000, month: 12, payeMethod: 'annualized' });
     const excluded = buildCalculationBreakdown(calc12k, { estimated: true, payeExcluded: true });
     expect(excluded).not.toBeNull();
-    const payeSection = excluded!.sections.find((s) => s.heading === 'PAYE · ESTIMATED (NOT DEDUCTED)');
+    const payeSection = excluded!.sections.find((s) => s.heading === 'PAYE (not deducted)');
     expect(payeSection).toBeDefined();
+    expect(excluded!.sections.some((s) => /ESTIMATED/i.test(s.heading))).toBe(false);
     expect(payeSection!.lines.at(-1)?.value).toBe(formatAmountWithCommas(calc12k.payeCents));
     expect(zeroValueLines(excluded!)).toEqual([]);
 

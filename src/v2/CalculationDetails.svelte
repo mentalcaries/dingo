@@ -45,9 +45,9 @@
 
 <style>
   .calc-details {
-    margin-top: 8px;
+    margin-top: 14px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 20px;
     font-variant-numeric: tabular-nums;
   }
@@ -56,7 +56,7 @@
     cursor: pointer;
     display: list-item;
     list-style-position: inside;
-    padding: 12px 0;
+    padding: 10px 0;
     width: fit-content;
     max-width: 100%;
     font-weight: 500;
@@ -74,7 +74,7 @@
   }
 
   .calc-body {
-    padding-top: 4px;
+    padding: 4px 0;
   }
 
   .calc-meta {
@@ -82,7 +82,7 @@
   }
 
   .calc-section {
-    padding: 16px 0;
+    padding: 12px 0;
     border-top: 1px solid var(--hairline);
   }
 
@@ -95,7 +95,7 @@
     color: var(--ink);
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.08em;
     line-height: 1.3;
     text-transform: uppercase;
   }
@@ -115,7 +115,8 @@
 
   .calc-line-value {
     flex: 0 0 auto;
-    font-weight: 600;
+    color: var(--ink);
+    font-weight: 500;
     text-align: right;
     white-space: nowrap;
   }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { X } from '@lucide/svelte';
+  import ActionIcon from './ActionIcon.svelte';
   import { formatDmyInput, formatIsoToDmy, parseDmyToIso } from './dates';
 
   let {
@@ -7,6 +7,7 @@
     value,
     placeholder = 'DD/MM/YYYY',
     invalid = false,
+    invalidText,
     ariaLabel,
     autocomplete = 'off',
     onChange,
@@ -16,20 +17,21 @@
     value: string;
     placeholder?: string;
     invalid?: boolean;
+    invalidText?: string;
     ariaLabel?: string;
     autocomplete?: 'off' | 'bday';
     onChange: (iso: string) => void;
-    onValidityChange?: (incomplete: boolean) => void;
+    onValidityChange?: (incomplete: boolean, text: string) => void;
   } = $props();
 
   let focused = $state(false);
   let draft = $state('');
-  let display = $derived(focused ? draft : formatIsoToDmy(value));
+  let display = $derived(focused ? draft : (invalidText || formatIsoToDmy(value)));
   let hasText = $derived(display.length > 0);
   let inputEl: HTMLInputElement | undefined = $state();
 
   function handleFocus() {
-    draft = formatIsoToDmy(value);
+    draft = display;
     focused = true;
   }
 
@@ -39,7 +41,7 @@
     event.currentTarget.value = formatted;
 
     if (!formatted) {
-      onValidityChange?.(false);
+      onValidityChange?.(false, '');
       onChange('');
       return;
     }
@@ -47,14 +49,14 @@
     if (formatted.length === 10) {
       const parsed = parseDmyToIso(formatted);
       if (parsed.ok) {
-        onValidityChange?.(false);
+        onValidityChange?.(false, '');
         onChange(parsed.iso);
       } else {
-        onValidityChange?.(true);
+        onValidityChange?.(true, formatted);
         onChange('');
       }
     } else {
-      onValidityChange?.(false);
+      onValidityChange?.(false, '');
       if (value) onChange('');
     }
   }
@@ -67,17 +69,17 @@
     if (inputEl) inputEl.value = formatted;
 
     if (!formatted) {
-      onValidityChange?.(false);
+      onValidityChange?.(false, '');
       onChange('');
       return;
     }
 
     const parsed = parseDmyToIso(formatted);
     if (parsed.ok) {
-      onValidityChange?.(false);
+      onValidityChange?.(false, '');
       onChange(parsed.iso);
     } else {
-      onValidityChange?.(formatted.length > 0);
+      onValidityChange?.(true, formatted);
       onChange('');
     }
   }
@@ -86,23 +88,23 @@
     const raw = draft.trim();
     focused = false;
     if (!raw) {
-      onValidityChange?.(false);
+      onValidityChange?.(false, '');
       if (value) onChange('');
       return;
     }
     const parsed = parseDmyToIso(raw);
     if (parsed.ok) {
-      onValidityChange?.(false);
+      onValidityChange?.(false, '');
       onChange(parsed.iso);
     } else {
-      onValidityChange?.(true);
+      onValidityChange?.(true, raw);
       if (value) onChange('');
     }
   }
 
   function handleClear() {
     draft = '';
-    onValidityChange?.(false);
+    onValidityChange?.(false, '');
     onChange('');
     inputEl?.focus();
   }
@@ -116,7 +118,7 @@
     inputmode="numeric"
     {autocomplete}
     spellcheck={false}
-    class="date-input"
+    class="date-input text-input"
     value={display}
     {placeholder}
     aria-label={ariaLabel}
@@ -134,7 +136,7 @@
       onmousedown={(event) => event.preventDefault()}
       onclick={handleClear}
     >
-      <X size={14} strokeWidth={2} aria-hidden="true" />
+      <ActionIcon name="close" />
     </button>
   {/if}
 </div>
